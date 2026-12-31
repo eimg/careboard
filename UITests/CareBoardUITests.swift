@@ -43,6 +43,18 @@ final class CareBoardUITests: XCTestCase {
         XCTAssertTrue(app.buttons["manage"].waitForExistence(timeout: 4))
     }
 
+    func testShortMessageIsCenteredWhenMuted() {
+        let app = launch()
+        app.buttons["Yes or No"].tap()
+        app.buttons["ဟုတ်တယ်"].tap()
+        let output = app.staticTexts["board-output"]
+        let clear = app.buttons["Clear message"]
+        XCTAssertTrue(output.waitForExistence(timeout: 4))
+        XCTAssertTrue(clear.exists)
+        XCTAssertEqual(output.frame.midX, app.frame.midX, accuracy: 3)
+        XCTAssertEqual(output.frame.midY, clear.frame.midY, accuracy: 3)
+    }
+
     func testSameLinkedPageWithGazeAndTouch() {
         let app = launch()
         app.buttons["Everyday Needs"].tap()

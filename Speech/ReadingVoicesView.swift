@@ -114,7 +114,7 @@ struct ReadingVoicesView: View {
             let label = VStack(alignment: .leading, spacing: 3) {
                 Text(voice.name).font(.headline).foregroundStyle(.primary)
                 if voice == .htetMyat && selected == nil && !ready {
-                    Text("Recommended").font(.caption.weight(.medium)).foregroundStyle(Color.accentColor)
+                    Text("Recommended").font(.caption.weight(.medium)).foregroundStyle(.tint)
                 }
                 Text(voice.gender).font(.subheadline).foregroundStyle(.secondary)
                 if let pack = voice.pack {
@@ -140,7 +140,7 @@ struct ReadingVoicesView: View {
                                      _ state: VoiceDownloads.State?) -> some View {
         if ready {
             HStack(spacing: 6) {
-                if selected == voice { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                if selected == voice { Image(systemName: "checkmark").foregroundStyle(.tint) }
                 Menu {
                     Button("Remove Voice", role: .destructive) { removing = voice }
                 } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }

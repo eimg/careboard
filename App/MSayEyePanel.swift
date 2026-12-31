@@ -557,7 +557,7 @@ struct MSayEyePanel: View {
                     Text(hint).font(.subheadline).foregroundStyle(.secondary)
                 }
                 .padding(18)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                .background(Color.cardFace, in: RoundedRectangle(cornerRadius: 22))
                 .disabled(tracker.waiting)
                 control("Practice silently", icon: "scope") { begin(true) }
                     .disabled(tracker.waiting)
@@ -579,7 +579,7 @@ struct MSayEyePanel: View {
             Label(title, systemImage: icon).font(.headline).padding(12)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .foregroundStyle(primary ? Color.white : .sayInk)
-                .background(primary ? Color.sayFill : Color(uiColor: .secondarySystemGroupedBackground),
+                .background(primary ? Color.sayFill : Color.cardFace,
                             in: RoundedRectangle(cornerRadius: 18))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain)
@@ -603,20 +603,18 @@ struct MSayEyePanel: View {
         GeometryReader { proxy in
             let size = proxy.size
             VStack(spacing: 10) {
-                ScrollViewReader { scroll in
-                    ScrollView {
-                        status.frame(maxWidth: .infinity, minHeight: min(140, max(58, size.height * 0.22)))
-                            .id("readout")
+                MessageReadout { status }
+                    .id(deck.text)
+                    .frame(height: min(140, max(58, size.height * 0.22)))
+                    .background {
+                        if tracker.phase == .talking && tracker.tracked && deck.selected != nil && !deck.paused && !deck.reviewing {
+                            RoundedRectangle(cornerRadius: 18).fill(Color.deliveredFace.opacity(0.60))
+                        }
                     }
-                    .onChange(of: deck.text) { _ in
-                        scroll.scrollTo("readout", anchor: .top)
-                    }
-                }
-                .frame(height: min(140, max(58, size.height * 0.22)))
                 GeometryReader { field in
                     ZStack {
                         if tracker.phase == .calibrating {
-                            RoundedRectangle(cornerRadius: 24).fill(Color(uiColor: .secondarySystemGroupedBackground))
+                            RoundedRectangle(cornerRadius: 24).fill(Color.cardFace)
                             let dot = SayCalibration.dots[tracker.dot]
                             ring(tracker.progress, size: min(60, min(field.size.width, field.size.height) * 0.18))
                                 .position(location(dot, in: field.size))
@@ -708,25 +706,29 @@ struct MSayEyePanel: View {
                         .padding(compact ? 5 : 10)
                         .frame(maxWidth: .infinity, minHeight: proxy.size.height).contentShape(Rectangle())
                 }
-                .buttonStyle(CommunicationTileStyle(selected: selected, navigation: navigation))
+                .buttonStyle(CommunicationTileStyle(selected: selected, navigation: navigation, focused: active))
                 .accessibilityLabel(item.title)
+                .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("msay-eye-tile-\(index)")
             }
             .id(item.command)
             .clipShape(RoundedRectangle(cornerRadius: navigation ? 18 : 24))
-            .overlay(alignment: .topTrailing) {
-                if active && tracker.tracked {
-                    ring(tracker.gaze.progress, size: compact ? 16 : 23)
-                        .padding(12).allowsHitTesting(false)
-                }
-            }
             .overlay {
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(Color.sayInk.opacity(0.13))
-                    .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.sayInk, lineWidth: 5))
+                RoundedRectangle(cornerRadius: navigation ? 18 : 24, style: .continuous)
+                    .strokeBorder(Color.sayInk, lineWidth: 5)
                     .opacity(active ? 1 : 0)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: active)
                     .allowsHitTesting(false)
+            }
+            .overlay(alignment: .topTrailing) {
+                if active {
+                    ring(tracker.gaze.progress, size: compact ? 16 : 23)
+                        .padding(12).allowsHitTesting(false)
+                } else if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.headline).foregroundStyle(Color.deliveredStroke)
+                        .padding(12).allowsHitTesting(false).accessibilityHidden(true)
+                }
             }
         }
     }

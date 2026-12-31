@@ -78,10 +78,12 @@ struct BoardPlayer: View {
         }
     }
 
+    private static let toolWidth: CGFloat = 46
+
     private func tool(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon).font(.title3.weight(.semibold))
-                .frame(width: 46, height: 48).contentShape(Rectangle())
+                .frame(width: Self.toolWidth, height: 48).contentShape(Rectangle())
         }.accessibilityLabel(title)
     }
 
@@ -101,7 +103,7 @@ struct BoardPlayer: View {
             } else {
                 HStack(spacing: 9) {
                     Image("CareBoardMark").resizable().scaledToFit().frame(width: 32)
-                        .foregroundStyle(Color.careBoardIris).accessibilityHidden(true)
+                        .foregroundStyle(Color.sayInk).accessibilityHidden(true)
                     Text("CareBoard").font(.system(.title2, design: .rounded, weight: .bold))
                 }.accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -190,7 +192,8 @@ struct BoardPlayer: View {
                                 .overlay(alignment: .topTrailing) {
                                     if selected || item.choice?.destination != nil {
                                         Image(systemName: selected ? "checkmark.circle.fill" : "arrow.turn.down.right")
-                                            .font(.headline).foregroundStyle(Color.sayInk).padding(12)
+                                            .font(.headline)
+                                            .foregroundStyle(selected ? Color.deliveredStroke : Color.sayInk).padding(12)
                                     }
                                 }
                         }
@@ -206,10 +209,13 @@ struct BoardPlayer: View {
     private func messageBand(_ board: BoardSession) -> some View {
         HStack(spacing: 0) {
             if let choice = board.delivered {
+                // Keep the same space on both sides when Repeat is unavailable.
                 if speak { tool("Repeat", "speaker.wave.2.fill") { run(.act(.replay)) } }
-                ScrollView {
+                else { Color.clear.frame(width: Self.toolWidth) }
+                MessageReadout {
                     if choice.action == .messageAndLink && !board.page.prompt.isEmpty {
                         Text(choice.output).font(.headline).foregroundStyle(Color.sayInk)
+                            .burmeseLineSpacing(relativeTo: .headline)
                             .accessibilityIdentifier("board-output")
                         if captions && !choice.caption.isEmpty { Text(choice.caption).font(.subheadline) }
                         Text(board.page.prompt).font(.title3.bold()).burmeseLineSpacing()
@@ -221,18 +227,17 @@ struct BoardPlayer: View {
                 }.id(choice.id)
                 tool("Clear message", "xmark.circle") { run(.act(.clear)) }
             } else if !board.page.prompt.isEmpty {
-                ScrollView {
+                MessageReadout {
                     Text(board.page.prompt).font(.title2.bold()).burmeseLineSpacing()
-                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                         .accessibilityAddTraits(.isHeader)
-                }
+                }.id(board.page.id)
             } else {
                 Label("Choose a message", systemImage: "bubble.left")
                     .font(.headline).foregroundStyle(Color.sayInk)
             }
         }
-        .padding(9).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.sayInk.opacity(board.delivered == nil ? 0.05 : 0.13),
+        .padding(.horizontal, 9).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(board.delivered == nil ? Color.sayInk.opacity(0.06) : Color.deliveredFace.opacity(0.60),
                     in: RoundedRectangle(cornerRadius: 18))
     }
 
@@ -383,7 +388,6 @@ private struct SayVoiceStatus: View {
 /// Paired markers on limbs avoid implying that the user picked a side.
 struct SayBodyMark: View {
     let site: SaySite
-    @Environment(\.colorScheme) private var scheme
 
     private var points: [CGPoint] {
         switch site {
@@ -401,7 +405,7 @@ struct SayBodyMark: View {
     var body: some View {
         Canvas { context, size in
             context.scaleBy(x: size.width / 60, y: size.height / 90)
-            let ink: Color = scheme == .dark ? Color(white: 0.82) : Color(red: 0.24, green: 0.36, blue: 0.48)
+            let ink = Color.sayInk
             let body = Path(roundedRect: CGRect(x: 20, y: 20, width: 20, height: 34), cornerRadius: 7)
             context.fill(body, with: .color(ink))
             context.fill(Path(ellipseIn: CGRect(x: 22, y: 1, width: 16, height: 17)), with: .color(ink))

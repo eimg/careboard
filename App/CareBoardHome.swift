@@ -2,25 +2,37 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
-    static let careBoardIris = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 186 / 255, green: 184 / 255, blue: 229 / 255, alpha: 1)
-            : UIColor(red: 88 / 255, green: 87 / 255, blue: 129 / 255, alpha: 1)
-    })
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
 
-    // White labels need a dark fill even in Dark Mode. Standalone symbols need a lighter tint there.
-    private static let deepTeal = UIColor(red: 0.02, green: 0.42, blue: 0.39, alpha: 1)
-    static let sayFill = Color(uiColor: deepTeal)
-    static let sayInk = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.38, green: 0.86, blue: 0.77, alpha: 1)
-            : deepTeal
-    })
-    static let sayCanvas = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.042, green: 0.105, blue: 0.103, alpha: 1)
-            : UIColor(red: 0.935, green: 0.965, blue: 0.948, alpha: 1)
-    })
+    // Keep Iris dark under white labels. Lighten standalone symbols in Dark Mode.
+    private static let iris = UIColor(red: 88 / 255, green: 87 / 255, blue: 129 / 255, alpha: 1)
+    private static let amber = UIColor(red: 1, green: 206 / 255, blue: 128 / 255, alpha: 1)
+    static let sayFill = Color(uiColor: iris)
+    static let sayInk = adaptive(
+        light: iris,
+        dark: UIColor(red: 186 / 255, green: 184 / 255, blue: 229 / 255, alpha: 1)
+    )
+    static let sayCanvas = adaptive(
+        light: UIColor(red: 243 / 255, green: 242 / 255, blue: 249 / 255, alpha: 1),
+        dark: UIColor(red: 21 / 255, green: 20 / 255, blue: 32 / 255, alpha: 1)
+    )
+    static let cardFace = adaptive(
+        light: .white,
+        dark: UIColor(red: 39 / 255, green: 38 / 255, blue: 56 / 255, alpha: 1)
+    )
+    static let cardInk = adaptive(
+        light: UIColor(red: 39 / 255, green: 38 / 255, blue: 60 / 255, alpha: 1),
+        dark: UIColor(red: 248 / 255, green: 247 / 255, blue: 253 / 255, alpha: 1)
+    )
+
+    // A delivered message stays warm while focus moves to the next choice.
+    static let deliveredFace = adaptive(
+        light: amber,
+        dark: UIColor(red: 72 / 255, green: 53 / 255, blue: 35 / 255, alpha: 1)
+    )
+    static let deliveredStroke = adaptive(light: iris, dark: amber)
 }
 
 enum SayPreference {

@@ -90,7 +90,7 @@ private struct RecordingSheet: View {
                     }
                     recording = bytes
                     dismiss()
-                }.buttonStyle(.borderedProminent)
+                }.buttonStyle(.borderedProminent).tint(.sayFill)
             } else { Text("Waiting for microphone access…") }
             Button("Cancel", role: .cancel) { dismiss() }
         }

@@ -1,16 +1,26 @@
 import SwiftUI
 
-extension Color {
-    static let cardFace = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.085, green: 0.18, blue: 0.17, alpha: 1)
-            : .white
-    })
-    static let cardInk = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.94, green: 0.98, blue: 0.96, alpha: 1)
-            : UIColor(red: 0.07, green: 0.21, blue: 0.20, alpha: 1)
-    })
+/// Centre short messages in the viewport. Keep the insets inside the scroll
+/// content so Myanmar marks have clearance even on the first and last lines.
+struct MessageReadout<Content: View>: View {
+    private let content: Content
+    @ScaledMetric(relativeTo: .title) private var inset: CGFloat = 8
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: 6) { content }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, inset)
+                    .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+            }
+        }
+    }
 }
 
 /// The portable file keeps the SF Symbol name. The same choice has an
@@ -37,7 +47,7 @@ struct CardArt: View {
                     .padding(scheme == .dark ? size * 0.055 : 0)
                     .background {
                         if scheme == .dark {
-                            RoundedRectangle(cornerRadius: size * 0.28).fill(Color(white: 0.96))
+                            RoundedRectangle(cornerRadius: size * 0.28).fill(Color.cardInk)
                         }
                     }
             } else {
@@ -52,19 +62,24 @@ struct CardArt: View {
 struct CommunicationTileStyle: ButtonStyle {
     var selected = false
     var navigation = false
+    var focused = false
     @Environment(\.colorSchemeContrast) private var contrast
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: navigation ? 18 : 24, style: .continuous)
-        let emphasized = selected || configuration.isPressed
+        let engaged = configuration.isPressed || focused
+        let emphasized = selected || engaged
         return configuration.label
             .foregroundStyle(Color.cardInk)
             .background {
-                shape.fill(Color.cardFace)
-                shape.fill(Color.sayInk.opacity(emphasized ? 0.15 : (navigation ? 0.07 : 0)))
+                shape.fill(selected ? Color.deliveredFace : Color.cardFace)
+                if !selected {
+                    shape.fill(Color.sayInk.opacity(engaged ? 0.13 : (navigation ? 0.07 : 0)))
+                }
             }
             .overlay {
-                shape.strokeBorder(Color.sayInk.opacity(emphasized || contrast == .increased ? 1 : 0.22),
+                let stroke = selected ? Color.deliveredStroke : Color.sayInk
+                shape.strokeBorder(stroke.opacity(emphasized || contrast == .increased ? 1 : 0.25),
                                    lineWidth: emphasized ? 3.5 : 1.25)
             }
             .contentShape(shape)
@@ -104,7 +119,7 @@ struct CommunicationLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if captions, let gloss = item.choice?.caption ?? SayCaption.english[item.title], !gloss.isEmpty {
-                Text(gloss).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                Text(gloss).font(.subheadline.weight(.medium)).foregroundStyle(Color.cardInk.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
