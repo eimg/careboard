@@ -1,47 +1,70 @@
 import CryptoKit
 import SwiftUI
 
+/// The library and its open board share one lifetime, including the camera.
 struct BoardPlayer: View {
-    @State private var session: BoardSession
+    let boards: [BoardDocument]
+    @State private var session: CommunicationSession
+    @Binding private var busy: Bool
+    private let manage: () -> Void
     @State private var eyeControl = false
     @State private var notice: String?
     @State private var wasAwake = false
-    @State private var settings = false
     @StateObject private var speech = BoardSpeech()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(SayPreference.last) private var last = ""
     @AppStorage(SayPreference.speak) private var speak = true
     @AppStorage(SayPreference.awake) private var awake = false
     @AppStorage(SayPreference.large) private var large = false
     @AppStorage(SayPreference.confirm) private var confirm = false
     @AppStorage(SayPreference.captions) private var captions = false
 
-    init(board: BoardDocument) {
-        _session = State(initialValue: BoardSession(board: board))
+    init(boards: [BoardDocument], initial: BoardDocument?, busy: Binding<Bool>, manage: @escaping () -> Void) {
+        self.boards = boards
+        self.manage = manage
+        _busy = busy
+        _session = State(initialValue: CommunicationSession(initial: initial))
     }
 
+    init(board: BoardDocument) {
+        boards = [board]
+        manage = {}
+        _busy = .constant(false)
+        _session = State(initialValue: CommunicationSession(initial: board, preview: true))
+    }
+
+    private var occupied: Bool { session.board != nil || eyeControl || session.overlay != .none }
+    private var deck: SayEyeDeck { SayEyeDeck(session: session, boards: boards, captions: captions, speak: speak) }
+
     var body: some View {
-        VStack(spacing: 10) {
+        Group {
             if eyeControl {
-                MSayEyePanel(speak: speak, deck: SayEyeDeck(session: session, captions: captions),
-                             playbackIssue: notice ?? speech.playbackError, onStop: stop,
-                             onCommand: eyeCommand)
+                MSayEyePanel(speak: speak, deck: deck, playbackIssue: notice ?? speech.playbackError,
+                             onStop: stop, onCommand: run)
+            } else if session.overlay == .paused {
+                paused
             } else {
-                header
-                if let pending = session.pending { review(pending) }
-                else { choices }
+                VStack(spacing: 8) {
+                    header
+                    if let pending = session.board?.pending { review(pending) }
+                    else if boards.isEmpty { emptyLibrary }
+                    else { surface }
+                }
             }
         }
-        .padding(.horizontal, 14).padding(.bottom, 10)
-        .frame(maxWidth: eyeControl ? .infinity : 1050).frame(maxWidth: .infinity)
+        .padding(.horizontal, 14).padding(.bottom, 8)
+        .frame(maxWidth: eyeControl ? .infinity : 1100, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
         .background(Color.sayCanvas.ignoresSafeArea()).tint(.sayInk)
+        .foregroundStyle(Color.cardInk)
         .interactiveDismissDisabled().privacySensitive()
-        .sheet(isPresented: $settings) { BoardSettings() }
         .onAppear {
+            busy = occupied
             wasAwake = UIApplication.shared.isIdleTimerDisabled
             if awake { UIApplication.shared.isIdleTimerDisabled = true }
         }
-        .onChange(of: awake) { UIApplication.shared.isIdleTimerDisabled = $0 || wasAwake }
+        .onChange(of: occupied) { busy = $0 }
         .onDisappear {
             speech.close()
             UIApplication.shared.isIdleTimerDisabled = wasAwake
@@ -57,114 +80,234 @@ struct BoardPlayer: View {
 
     private func tool(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.title3.bold()).frame(width: 44, height: 48).contentShape(Rectangle())
+            Image(systemName: icon).font(.title3.weight(.semibold))
+                .frame(width: 46, height: 48).contentShape(Rectangle())
         }.accessibilityLabel(title)
     }
 
     private var header: some View {
-        HStack(spacing: 2) {
-            tool("Close board", "xmark") { dismiss() }.accessibilityIdentifier("msay-exit")
-            if session.path.count > 1 && session.pending == nil {
-                tool("Back", "chevron.backward") { perform(.back) }
-                if session.path.count > 2 { tool("Start page", "house") { perform(.home) } }
+        HStack(spacing: 3) {
+            if let board = session.board {
+                tool(session.preview ? "Close preview" : "Boards", session.preview ? "xmark" : "square.grid.2x2.fill") {
+                    if session.preview { dismiss() } else { run(.library) }
+                }.accessibilityIdentifier("msay-exit")
+                if board.path.count > 1 && board.pending == nil {
+                    tool("Back", "arrow.backward") { run(.act(.back)) }
+                }
+                Text(board.path.count == 1 ? board.board.name : board.page.title)
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .lineLimit(1).frame(maxWidth: .infinity)
+                tool(speak ? "Mute" : "Sound on", speak ? "speaker.wave.2.fill" : "speaker.slash.fill") { run(.mute) }
+            } else {
+                HStack(spacing: 9) {
+                    Image("CareBoardMark").resizable().scaledToFit().frame(width: 32)
+                        .foregroundStyle(Color.sayInk).accessibilityHidden(true)
+                    Text("CareBoard").font(.system(.title2, design: .rounded, weight: .bold))
+                }.accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(action: manage) {
+                    ViewThatFits(in: .horizontal) {
+                        Label("Manage", systemImage: "slider.horizontal.3").fixedSize()
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())
+                }.accessibilityLabel("Manage").accessibilityIdentifier("manage")
             }
-            Text(session.path.count == 1 ? session.board.name : session.page.title)
-                .font(.headline).lineLimit(1).frame(maxWidth: .infinity)
-            tool(speak ? "Mute" : "Speak messages", speak ? "speaker.wave.2.fill" : "speaker.slash.fill") {
-                speech.leaveSource()
-                notice = nil
-                speak.toggle()
+            if session.board?.pending == nil && !boards.isEmpty {
+                tool("Eye Control", "eye") {
+                    stop()
+                    session.resetPagination()
+                    eyeControl = true
+                }.accessibilityIdentifier("start-eyes")
             }
-            if session.pending == nil {
-                tool("Eye Control", "eye") { stop(); eyeControl = true }.accessibilityIdentifier("start-eyes")
-                tool("Settings", "slider.horizontal.3") { stop(); settings = true }
-            }
-        }.padding(.top, 4)
+        }
+        .padding(.top, 4).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private var choices: some View {
-        GeometryReader { proxy in
-            let page = session.page
-            let count = page.choices.count
-            let maxColumns = typeSize.isAccessibilitySize || proxy.size.width < 310 ? 1 :
-                (proxy.size.width >= 640 && !large ? 3 : 2)
-            let columns = min(count, maxColumns)
-            let rows = (count + columns - 1) / columns
-            let reserve: CGFloat = page.prompt.isEmpty ? 0 : 65
-            // Keep tiles in place after an answer. A new readout must not move the next target.
-            let outputHeight = min(144, max(78, proxy.size.height * 0.19))
-            let height = max(large ? 175 : 126, (proxy.size.height - reserve - outputHeight - 8) / CGFloat(rows) - 14)
-            VStack(spacing: 8) {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        if !page.prompt.isEmpty {
-                            Text(page.prompt).font(.title2.bold()).burmeseLineSpacing()
-                                .multilineTextAlignment(.center).padding(.vertical, 6)
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 12) {
-                            ForEach(page.choices) { choice in
-                                tile(choice, height: height, page: page)
-                            }
-                        }
-                    }
-                }.id(page.id)
-                if let delivered = session.delivered {
-                    readout(delivered).frame(height: outputHeight).id(delivered.id)
-                }
-            }
+    private var emptyLibrary: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            CardArt(symbol: "square.grid.2x2.fill", size: 92)
+            Text("Your library is empty").font(.title2.bold())
+            Button("Add a board", action: manage).buttonStyle(.borderedProminent).tint(.sayFill)
+            Spacer()
         }
     }
 
-    private func tile(_ choice: BoardChoice, height: CGFloat, page: BoardPage) -> some View {
-        let selected = session.delivered?.id == choice.id
-        return Button { perform(.choose(choice.id)) } label: {
-            ChoiceLabel(choice: choice, picturesOnly: page.picturesOnly, captions: captions,
-                        symbolSize: large ? 54 : 40, large: large)
-                .padding(12).frame(maxWidth: .infinity, minHeight: height)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
-                .overlay {
-                    if selected { RoundedRectangle(cornerRadius: 24).strokeBorder(Color.sayInk, lineWidth: 4) }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if choice.destination != nil {
-                        Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.secondary).padding(12)
-                    }
-                }
-                .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(choice.label)
+    private var paused: some View {
+        VStack(spacing: 26) {
+            CardArt(symbol: "moon.fill", size: 126)
+            Text("Paused").font(.largeTitle.bold())
+            Button { run(.resume) } label: {
+                Label("Resume", systemImage: "play.fill").font(.title2.bold())
+                    .frame(maxWidth: 280, minHeight: 88)
+            }.buttonStyle(CommunicationTileStyle())
+        }
     }
 
-    private func readout(_ choice: BoardChoice) -> some View {
-        HStack {
-            if speak { tool("Repeat", "speaker.wave.2.fill") { perform(.replay) } }
-            ScrollView {
-                output(choice)
-                playbackInfo
+    private var surface: some View {
+        GeometryReader { proxy in
+            let space = proxy.size
+            let library = session.board == nil
+            let items = deck.items
+            let maxColumns = typeSize.isAccessibilitySize || space.width < 295 ? 1 :
+                (space.width >= 590 && !large && space.width > space.height * 0.8 ? 3 : 2)
+            let maxRows = typeSize.isAccessibilitySize ? 2 :
+                (space.height < 350 ? 1 : (space.height < 570 || large || maxColumns == 3 ? 2 : 3))
+            let capacity = maxColumns * maxRows
+            let pages = max(1, (items.count + capacity - 1) / capacity)
+            let index = session.slice % pages
+            let columns = max(1, min(maxColumns, items.count))
+            let rows = max(1, min(maxRows, (items.count + columns - 1) / columns))
+            VStack(spacing: 10) {
+                if let board = session.board {
+                    messageBand(board).frame(height: min(126, max(66, space.height * 0.15)))
+                }
+                touchTiles(items: Array(items.dropFirst(index * capacity).prefix(capacity)),
+                           columns: columns, rows: rows, library: library)
+                footer(index: index, pages: pages, library: library)
             }
-            tool("Clear message", "xmark.circle") { perform(.clear) }
-        }.padding(8).background(Color.sayInk.opacity(0.1), in: RoundedRectangle(cornerRadius: 20))
+            .onChange(of: capacity) { _ in session.resetPagination() }
+        }
+    }
+
+    private func touchTiles(items: [SayEyeItem], columns: Int, rows: Int, library: Bool) -> some View {
+        GeometryReader { proxy in
+            let gap: CGFloat = proxy.size.height < 390 ? 9 : 14
+            let height = max(102, (proxy.size.height - gap * CGFloat(rows - 1)) / CGFloat(rows))
+            let width = (proxy.size.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
+            let compact = height < 146 || width < 146
+            let art = min(width * 0.58, max(40, min(128, height * (library ? 0.52 : 0.45))))
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: gap) {
+                    ForEach(items.indices, id: \.self) { i in
+                        let item = items[i]
+                        let selected = item.choice != nil && item.choice?.id == session.board?.delivered?.id
+                        Button { run(item.command) } label: {
+                            CommunicationLabel(item: item, size: art, captions: captions, large: large, compact: compact)
+                                .padding(compact ? 7 : 11).frame(maxWidth: .infinity, minHeight: height)
+                                .overlay(alignment: .topTrailing) {
+                                    if selected || item.choice?.destination != nil {
+                                        Image(systemName: selected ? "checkmark.circle.fill" : "arrow.turn.down.right")
+                                            .font(.headline).foregroundStyle(Color.sayInk).padding(12)
+                                    }
+                                }
+                        }
+                        .buttonStyle(CommunicationTileStyle(selected: selected))
+                        .accessibilityLabel(item.title).accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+            .id(items.first?.command)
+        }
+    }
+
+    private func messageBand(_ board: BoardSession) -> some View {
+        HStack(spacing: 0) {
+            if let choice = board.delivered {
+                if speak { tool("Repeat", "speaker.wave.2.fill") { run(.act(.replay)) } }
+                ScrollView {
+                    if choice.action == .messageAndLink && !board.page.prompt.isEmpty {
+                        Text(choice.output).font(.headline).foregroundStyle(Color.sayInk)
+                            .accessibilityIdentifier("board-output")
+                        if captions && !choice.caption.isEmpty { Text(choice.caption).font(.subheadline) }
+                        Text(board.page.prompt).font(.title3.bold()).burmeseLineSpacing()
+                            .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                    } else {
+                        output(choice)
+                    }
+                    playbackInfo
+                }.id(choice.id)
+                tool("Clear message", "xmark.circle") { run(.act(.clear)) }
+            } else if !board.page.prompt.isEmpty {
+                ScrollView {
+                    Text(board.page.prompt).font(.title2.bold()).burmeseLineSpacing()
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            } else {
+                Label("Choose a message", systemImage: "bubble.left")
+                    .font(.headline).foregroundStyle(Color.sayInk)
+            }
+        }
+        .padding(9).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.sayInk.opacity(board.delivered == nil ? 0.05 : 0.13),
+                    in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    @ViewBuilder
+    private func footerAction(_ title: String, icon: String, command: SayEyeItem.Command, compact: Bool) -> some View {
+        if compact {
+            tool(title, icon) { run(command) }
+        } else {
+            Button { run(command) } label: {
+                ViewThatFits(in: .horizontal) {
+                    Label(title, systemImage: icon).fixedSize()
+                    VStack(spacing: 4) {
+                        Image(systemName: icon)
+                        Text(title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
+            }.accessibilityLabel(title)
+        }
+    }
+
+    private func footer(index: Int, pages: Int, library: Bool) -> some View {
+        HStack(spacing: 6) {
+            footerAction("Pause", icon: "pause.fill", command: .pause, compact: pages > 1)
+            if library {
+                footerAction(speak ? "Mute" : "Sound on", icon: speak ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                             command: .mute, compact: pages > 1)
+            } else if (session.board?.path.count ?? 0) > 1 {
+                footerAction("Start", icon: "house.fill", command: .act(.home), compact: pages > 1)
+            }
+            footerAction("Captions", icon: captions ? "captions.bubble.fill" : "captions.bubble",
+                         command: .captions, compact: pages > 1)
+            if pages > 1 {
+                Spacer(minLength: 0)
+                tool("Previous", "chevron.left") { run(.previous, pages) }.disabled(index == 0)
+                Text("\(index + 1)/\(pages)").font(.subheadline.monospacedDigit().bold()).lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                tool(index + 1 == pages ? "First" : "Next", index + 1 == pages ? "arrow.uturn.backward" : "chevron.right") {
+                    run(.next, pages)
+                }
+            }
+        }
+        .frame(minHeight: 50).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func review(_ choice: BoardChoice) -> some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             ScrollView {
-                Text("Preview").font(.headline).foregroundStyle(.secondary)
-                output(choice).padding(.vertical, 20)
-                if speak {
-                    Button { perform(.replay) } label: { Label("Listen again", systemImage: "speaker.wave.2.fill") }
-                        .buttonStyle(.bordered).controlSize(.large)
-                }
-                playbackInfo
+                VStack(spacing: 16) {
+                    Text("Confirm message").font(.headline).foregroundStyle(Color.sayInk)
+                    if let bytes = choice.photo, let photo = UIImage(data: bytes) {
+                        Image(uiImage: photo).resizable().scaledToFit().frame(height: 124)
+                    } else { CardArt(symbol: choice.symbol, size: 106) }
+                    output(choice)
+                    if speak {
+                        Button { run(.act(.replay)) } label: {
+                            Label("Listen again", systemImage: "speaker.wave.2.fill").padding(14)
+                        }.buttonStyle(CommunicationTileStyle(navigation: true))
+                    }
+                    playbackInfo
+                }.padding(20)
             }
-            HStack {
-                Button { perform(.cancel) } label: {
-                    Label(captions ? "Cancel" : "မလုပ်တော့ဘူး", systemImage: "xmark").frame(maxWidth: .infinity, minHeight: 64)
-                }.buttonStyle(.bordered).accessibilityIdentifier("cancel-choice")
-                Button { perform(.confirm) } label: {
-                    Label(captions ? "Confirm" : "အတည်ပြုမယ်", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 64)
-                }.buttonStyle(.borderedProminent).tint(.sayFill).accessibilityIdentifier("confirm-choice")
-            }.font(.headline)
+            .background(Color.cardFace, in: RoundedRectangle(cornerRadius: 26))
+            HStack(spacing: 12) {
+                Button { run(.act(.cancel)) } label: {
+                    Label(captions ? "Cancel" : "မလုပ်တော့ဘူး", systemImage: "xmark")
+                        .frame(maxWidth: .infinity, minHeight: 82)
+                }.buttonStyle(CommunicationTileStyle()).accessibilityIdentifier("cancel-choice")
+                Button { run(.act(.confirm)) } label: {
+                    Label(captions ? "Confirm" : "အတည်ပြုမယ်", systemImage: "checkmark")
+                        .frame(maxWidth: .infinity, minHeight: 82)
+                        .foregroundStyle(.white).background(Color.sayFill, in: RoundedRectangle(cornerRadius: 24))
+                }.buttonStyle(.plain).accessibilityIdentifier("confirm-choice")
+            }.font(.headline).multilineTextAlignment(.center)
         }
     }
 
@@ -184,22 +327,26 @@ struct BoardPlayer: View {
     private func stop() {
         speech.close()
         notice = nil
-        session.perform(.cancel, confirm: confirm)
+        session.interrupt()
     }
 
-    private func eyeCommand(_ command: SayEyeItem.Command) {
-        switch command {
-        case .act(let action): perform(action)
-        case .mute: speech.leaveSource(); notice = nil; speak.toggle()
-        case .touch: stop(); eyeControl = false
-        case .next, .previous: break
+    private func run(_ command: SayEyeItem.Command, _ count: Int = 1) {
+        if session.overlay == .paused && command != .resume && command != .touch { return }
+        if command == .next || command == .previous || command == .controls || command == .closeControls {
+            session.perform(command, boards: boards, confirm: confirm, count: count)
+            return
         }
-    }
-
-    private func perform(_ action: BoardSession.Action) {
         speech.leaveSource()
         notice = nil
-        let result = session.perform(action, confirm: confirm)
+        let result = session.perform(command, boards: boards, confirm: confirm, count: count)
+        switch command {
+        case .open(let id):
+            if !session.preview && session.board?.board.id == id { last = id.uuidString }
+        case .mute: speak.toggle()
+        case .captions: captions.toggle()
+        case .touch: stop(); session.resetPagination(); eyeControl = false
+        default: break
+        }
         guard speak else { return }
         switch result {
         case .none: break
@@ -219,47 +366,8 @@ struct BoardPlayer: View {
         } else if ReadingVoice.selected != nil {
             speech.play(text)
         } else {
-            notice = "For custom speech, record this choice or download a voice in Settings → Read Aloud."
+            notice = "For custom speech, record this choice or download a voice in Manage → Settings → Read Aloud."
         }
-    }
-}
-
-struct ChoiceLabel: View {
-    let choice: BoardChoice
-    let picturesOnly: Bool
-    let captions: Bool
-    let symbolSize: CGFloat
-    var compact = false
-    var large = false
-
-    private var ink: Color {
-        switch choice.symbol {
-        case "xmark.circle.fill", "stop.circle.fill", "bolt.heart.fill": return .red
-        case "hand.raised.fill": return .orange
-        default: return .sayInk
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: compact ? 4 : 10) {
-            let side = picturesOnly ? symbolSize * 1.6 : symbolSize
-            if let bytes = choice.photo, let image = UIImage(data: bytes) {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .frame(height: symbolSize * 2.1).clipShape(RoundedRectangle(cornerRadius: 12))
-            } else if choice.symbol == "figure.stand", let site = SaySite.allCases.first(where: { $0.message == choice.label }) {
-                SayBodyMark(site: site).frame(width: side, height: side * 1.5)
-            } else {
-                Image(systemName: UIImage(systemName: choice.symbol) == nil ? "bubble.left.fill" : choice.symbol)
-                    .font(.system(size: side, weight: .medium)).foregroundStyle(ink)
-            }
-            if !picturesOnly {
-                Text(choice.label).font(compact ? .subheadline.bold() : (large ? .title.bold() : .title3.bold()))
-                    .burmeseLineSpacing().fixedSize(horizontal: false, vertical: true)
-            }
-            if captions && !choice.caption.isEmpty {
-                Text(choice.caption).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            }
-        }.multilineTextAlignment(.center).accessibilityElement(children: .ignore).accessibilityLabel(choice.label)
     }
 }
 

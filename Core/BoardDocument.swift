@@ -192,7 +192,7 @@ struct BoardSession {
 
     init(board: BoardDocument) { self.board = board }
 
-    enum Action: Equatable {
+    enum Action: Hashable {
         case choose(UUID), confirm, cancel, back, home, replay, clear
     }
 

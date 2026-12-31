@@ -15,6 +15,7 @@
 		1E522BB0979071CDAD1E5302 /* MSayGaze.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04EEAE233FA71B6D296BCF1 /* MSayGaze.swift */; };
 		2F526476CC9805F19E17D4C2 /* MSayBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C541977C03628A9AFDF7BA4 /* MSayBoard.swift */; };
 		37255DCEBCC44E09A8DC36FC /* BoardMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79756F0847384BCFA5CC8624 /* BoardMedia.swift */; };
+		2338722AFB0849F8BFEAA7D1 /* CommunicationArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86DE347831734B0C97A8CEBE /* CommunicationArt.swift */; };
 		FC5686F13B0D476FBB7A3E8B /* BoardEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5133F254F1634B1CA2123FCC /* BoardEditor.swift */; };
 		3880CD39E1A155B04A328386 /* ReadingVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936183CF2DBA7E2715B7F286 /* ReadingVoice.swift */; };
 		48B2F1941AA101866D333910 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 124D2B595AB758F0F74727BC /* Foundation.framework */; };
@@ -69,6 +70,7 @@
 		1A2E00C04648DADB85EF504D /* nara */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = nara; sourceTree = "<group>"; };
 		1C541977C03628A9AFDF7BA4 /* MSayBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MSayBoard.swift; sourceTree = "<group>"; };
 		79756F0847384BCFA5CC8624 /* BoardMedia.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardMedia.swift; sourceTree = "<group>"; };
+		86DE347831734B0C97A8CEBE /* CommunicationArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunicationArt.swift; sourceTree = "<group>"; };
 		5133F254F1634B1CA2123FCC /* BoardEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardEditor.swift; sourceTree = "<group>"; };
 		1D13D31680D50F4ED822A41E /* CreditsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CreditsView.swift; sourceTree = "<group>"; };
 		216D9A8E754C517E74FB1198 /* ReadAloud.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadAloud.swift; sourceTree = "<group>"; };
@@ -174,6 +176,7 @@
 				D92644EC43A841F9B33B4487 /* Boards */,
 				1C541977C03628A9AFDF7BA4 /* MSayBoard.swift */,
 				79756F0847384BCFA5CC8624 /* BoardMedia.swift */,
+				86DE347831734B0C97A8CEBE /* CommunicationArt.swift */,
 				5133F254F1634B1CA2123FCC /* BoardEditor.swift */,
 				C948852D33B47C665B5C5584 /* MSayEyePanel.swift */,
 				FDF3A4F72560E6821EC08C07 /* MyanmarTypography.swift */,
@@ -410,6 +413,7 @@
 				E76E84B8F8CED8E61D4FA7D0 /* CreditsView.swift in Sources */,
 				2F526476CC9805F19E17D4C2 /* MSayBoard.swift in Sources */,
 				37255DCEBCC44E09A8DC36FC /* BoardMedia.swift in Sources */,
+				2338722AFB0849F8BFEAA7D1 /* CommunicationArt.swift in Sources */,
 				FC5686F13B0D476FBB7A3E8B /* BoardEditor.swift in Sources */,
 				79670BE7C7A43A6765DF68A5 /* MSayEyePanel.swift in Sources */,
 				4AFCD59E1D36A792C53A8419 /* MyanmarTypography.swift in Sources */,

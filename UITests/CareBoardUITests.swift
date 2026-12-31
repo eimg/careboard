@@ -7,6 +7,7 @@ final class CareBoardUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-msay.direct", "NO"]
         app.launch()
+        app.buttons["manage"].tap()
         app.buttons["msay-settings"].tap()
         app.buttons["careboard-voices"].tap()
         let preview = app.buttons["preview-htet-myat"]
@@ -39,7 +40,7 @@ final class CareBoardUITests: XCTestCase {
         app.buttons["confirm-choice"].tap()
         XCTAssertEqual(app.staticTexts["board-output"].label, "ဟုတ်တယ်")
         app.buttons["msay-exit"].tap()
-        XCTAssertTrue(app.buttons["create-board"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["manage"].waitForExistence(timeout: 4))
     }
 
     func testSameLinkedPageWithGazeAndTouch() {
@@ -57,16 +58,45 @@ final class CareBoardUITests: XCTestCase {
         select(0)
         select(0)
         XCTAssertEqual(app.staticTexts["msay-eye-text"].label, "ဘယ်ဘက် စောင်းချင်တယ်")
-        app.buttons["Touch"].tap()
+        app.buttons["msay-use-touch"].tap()
         XCTAssertEqual(app.staticTexts["board-output"].label, "ဘယ်ဘက် စောင်းချင်တယ်")
         app.buttons["Back"].tap()
         app.buttons["ကူညီပါ"].tap()
         XCTAssertEqual(app.staticTexts["board-output"].label, "ကူညီပါ")
     }
 
+    func testEyeLibraryAndReturnWithoutRestartingCamera() {
+        let app = launch()
+        app.buttons["start-eyes"].tap()
+        app.buttons["msay-eye-start"].tap()
+        func choose(_ index: Int, _ title: String) {
+            let button = app.buttons["msay-eye-tile-\(index)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 4))
+            XCTAssertTrue(button.label.contains(title), button.label)
+            XCTAssertFalse(app.buttons["manage"].exists)
+            button.tap()
+        }
+        choose(0, "Yes or No")
+        choose(0, "ဟုတ်တယ်")
+        choose(2, "Controls")
+        choose(1, "Clear")
+        choose(2, "Controls")
+        choose(1, "Pause")
+        XCTAssertFalse(app.buttons["msay-eye-tile-0"].exists)
+        choose(3, "Resume")
+        choose(2, "Controls")
+        choose(0, "Boards")
+        choose(1, "Everyday Needs")
+        XCTAssertTrue(app.buttons["msay-eye-stop"].exists)
+        XCTAssertFalse(app.buttons["msay-eye-start"].exists)
+        app.buttons["msay-use-touch"].tap()
+        XCTAssertTrue(app.buttons["ကူညီပါ"].exists)
+    }
+
     func testCreatePreviewAndReopen() {
         let app = launch()
         let name = "Test " + UUID().uuidString.prefix(6)
+        app.buttons["manage"].tap()
         app.buttons["create-board"].tap()
         let title = app.textFields["board-name"]
         title.tap()
@@ -81,6 +111,7 @@ final class CareBoardUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["board-output"].label, "Hello")
         app.buttons["msay-exit"].tap()
         app.buttons["save-board"].tap()
+        app.buttons["close-manage"].tap()
         XCTAssertTrue(app.buttons[String(name)].waitForExistence(timeout: 4))
         app.terminate()
         app.launch()
@@ -90,6 +121,7 @@ final class CareBoardUITests: XCTestCase {
         app.buttons["Hello"].tap()
         XCTAssertEqual(app.staticTexts["board-output"].label, "Hello")
         app.buttons["msay-exit"].tap()
+        app.buttons["manage"].tap()
         app.buttons["Manage " + name].tap()
         app.buttons["Delete"].tap()
         app.alerts.buttons["Delete"].tap()

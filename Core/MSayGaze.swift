@@ -321,9 +321,12 @@ struct SayGaze {
     }
 }
 
+/// Only these built-in commands can appear in the calibrated field. Documents
+/// can supply message choices and local links, never application commands.
 struct SayEyeItem: Equatable {
-    enum Command: Equatable {
-        case act(BoardSession.Action), mute, touch, next, previous
+    enum Command: Hashable {
+        case open(UUID), library, act(BoardSession.Action)
+        case controls, closeControls, pause, resume, mute, captions, touch, next, previous
     }
     let title: String
     let icon: String
@@ -342,47 +345,171 @@ struct SayEyeItem: Equatable {
         self.choice = choice
         self.picturesOnly = picturesOnly
     }
+
+    static let controls = Self("Controls", "switch.2", .controls)
+    static let close = Self("Return", "arrow.uturn.backward", .closeControls)
+    static let library = Self("Boards", "square.grid.2x2.fill", .library)
+    static let back = Self("Back", "arrow.backward", .act(.back))
+    static let pause = Self("Pause", "pause.fill", .pause)
+    static let resume = Self("Resume", "play.fill", .resume)
 }
 
-/// Navigation keeps its own slots, so advancing never puts a message under Next.
+/// The same tracker lives across library, board, controls and rest screens.
+/// Store the slice of choices separately from the controls menu's own paging.
+struct CommunicationSession {
+    enum Overlay { case none, controls, paused }
+    private(set) var board: BoardSession?
+    private(set) var overlay = Overlay.none
+    private(set) var slice = 0
+    private var controlSlice = 0
+    private var librarySlice = 0
+    private var parents = [Int]()
+    let preview: Bool
+
+    init(initial: BoardDocument? = nil, preview: Bool = false) {
+        board = initial.map { BoardSession(board: $0) }
+        self.preview = preview
+    }
+
+    var visibleSlice: Int {
+        if overlay == .controls { return controlSlice }
+        return overlay == .paused || board?.pending != nil ? 0 : slice
+    }
+
+    mutating func resetPagination() {
+        slice = 0
+        controlSlice = 0
+        librarySlice = 0
+        parents = Array(repeating: 0, count: max(0, (board?.path.count ?? 1) - 1))
+    }
+
+    mutating func interrupt() {
+        board?.perform(.cancel, confirm: false)
+        if overlay == .controls { overlay = .none }
+    }
+
+    /// Navigation and selection are resolved here for both input methods.
+    @discardableResult
+    mutating func perform(_ command: SayEyeItem.Command, boards: [BoardDocument],
+                          confirm: Bool, count: Int = 1) -> BoardSession.Feedback {
+        guard overlay != .paused || command == .resume else { return .none }
+        switch command {
+        case .next:
+            if overlay == .controls { controlSlice = (controlSlice + 1) % max(count, 1) }
+            else { slice = (slice + 1) % max(count, 1) }
+            return .none
+        case .previous: slice = max(0, slice - 1)
+        case .controls:
+            controlSlice = 0
+            overlay = .controls
+            return .none
+        case .closeControls, .resume, .touch: break
+        case .pause:
+            interrupt()
+            overlay = .paused
+            return .none
+        case .library:
+            guard !preview else { return .none }
+            board = nil
+            slice = librarySlice
+            parents.removeAll()
+        case .open(let id):
+            guard !preview, board == nil, let selected = boards.first(where: { $0.id == id }) else { return .none }
+            librarySlice = slice
+            slice = 0
+            board = BoardSession(board: selected)
+        case .act(let action):
+            let depth = board?.path.count ?? 0
+            let result = board?.perform(action, confirm: confirm) ?? .none
+            let newDepth = board?.path.count ?? 0
+            if newDepth > depth {
+                parents.append(slice)
+                slice = 0
+            } else if newDepth < depth {
+                for _ in newDepth..<depth { slice = parents.popLast() ?? 0 }
+            }
+            overlay = .none
+            return result
+        case .mute, .captions: break
+        }
+        overlay = .none
+        return .none
+    }
+}
+
 struct SayEyeDeck {
     let title: String
     let text: String
     let items: [SayEyeItem]
-    let path: [Int]
+    let pageIndex: Int
+    let selected: UUID?
+    private let mode: CommunicationSession.Overlay
+    private let shortcut: SayEyeItem?
     let reviewing: Bool
-    private static let back = SayEyeItem("နောက်သို့", "arrow.backward", .act(.back))
-    private static let home = SayEyeItem("အစသို့", "house.fill", .act(.home))
+    var paused: Bool { mode == .paused }
 
-    init(session: BoardSession, captions: Bool) {
-        path = session.path
-        reviewing = session.pending != nil
-        let page = session.page
-        let selection = session.pending ?? session.delivered
+    init(session: CommunicationSession, boards: [BoardDocument], captions: Bool, speak: Bool) {
+        pageIndex = session.visibleSlice
+        mode = session.overlay
+        let board = session.board
+        selected = board?.delivered?.id
+        let selection = board?.pending ?? board?.delivered
         let caption = captions ? selection?.caption ?? "" : ""
         let output = [selection?.output ?? "", caption].filter { !$0.isEmpty }.joined(separator: " · ")
-        if reviewing {
-            title = "Confirm?"
+        let nested = (board?.path.count ?? 0) > 1
+        shortcut = nested ? .back : (board != nil && !session.preview ? .library : nil)
+        reviewing = board?.pending != nil && mode == .none
+        switch mode {
+        case .paused:
+            title = "Paused"
+            text = "Select Resume when ready"
+            items = [.resume]
+        case .controls:
+            title = "Controls"
             text = output
-            items = [.init("မလုပ်တော့ဘူး", "xmark.circle.fill", .act(.cancel)),
-                     .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
-        } else {
-            title = page.prompt.isEmpty ? session.board.name : page.prompt
+            var list = [SayEyeItem]()
+            if nested { list.append(.back) }
+            if board != nil && !session.preview { list.append(.library) }
+            if selection != nil {
+                if speak { list.append(.init("Repeat", "speaker.wave.2.fill", .act(.replay))) }
+                list.append(.init("Clear", "xmark.circle", .act(.clear)))
+            }
+            list.append(.pause)
+            list.append(.init(speak ? "Mute" : "Sound on", speak ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute))
+            if session.slice > 0 { list.append(.init("Previous", "arrow.left", .previous)) }
+            if nested { list.append(.init("Start page", "house.fill", .act(.home))) }
+            list.append(.init(captions ? "Hide captions" : "Captions", "captions.bubble", .captions))
+            items = list
+        case .none:
             text = output
-            items = page.choices.map { SayEyeItem($0, picturesOnly: page.picturesOnly) }
+            if reviewing {
+                title = "Confirm?"
+                items = [.init("မလုပ်တော့ဘူး", "xmark.circle.fill", .act(.cancel)),
+                         .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
+            } else if let board {
+                title = board.page.prompt.isEmpty ? board.board.name : board.page.prompt
+                items = board.page.choices.map { SayEyeItem($0, picturesOnly: board.page.picturesOnly) }
+            } else {
+                title = "CareBoard"
+                items = boards.map { SayEyeItem($0.name, $0.symbol, .open($0.id)) }
+            }
         }
     }
 
+    // The horizontal layout has no navigation row. Insert an escape after
+    // each pair of choices, including the final odd choice.
     func pageCount(grid: SayGrid) -> Int {
-        if reviewing { return 1 }
-        if grid == .pair {
-            return items.count + (path.count > 1 ? (items.count + 1) / 2 : 0)
-        }
-        return (items.count + grid.rawValue - 1) / grid.rawValue
+        if paused || reviewing { return 1 }
+        if grid == .pair { return max(1, items.count + (items.count + 1) / 2) }
+        return max(1, (items.count + grid.rawValue - 1) / grid.rawValue)
     }
 
     func page(_ index: Int, grid: SayGrid) -> [SayEyeItem?] {
         var cells = [SayEyeItem?](repeating: nil, count: grid.count)
+        if paused {
+            cells[grid.count - 1] = .resume
+            return cells
+        }
         if reviewing {
             cells[0] = items[0]
             cells[grid.columns - 1] = items[1]
@@ -391,24 +518,20 @@ struct SayEyeDeck {
         let count = pageCount(grid: grid)
         let current = index % count
         let last = current == count - 1
-        let next = SayEyeItem(last ? "ပထမစာမျက်နှာ" : "နောက်ထပ်", last ? "arrow.uturn.backward" : "arrow.right", .next)
+        let next = SayEyeItem(last ? "First" : "Next", last ? "arrow.uturn.backward" : "arrow.right", .next)
+        let menu: SayEyeItem = mode == .controls ? .close : .controls
         if grid == .pair {
-            if path.count == 1 { cells[0] = items[current] }
-            else {
-                let position = current / 3 * 2 + current % 3
-                cells[0] = current % 3 == 2 || position >= items.count ? Self.back : items[position]
-            }
-            if count > 1 { cells[1] = next }
+            let position = current / 3 * 2 + current % 3
+            cells[0] = current % 3 == 2 || position >= items.count ? menu : items[position]
         } else {
             let capacity = grid.rawValue
-            for (index, item) in items.dropFirst(current * capacity).prefix(capacity).enumerated() {
-                cells[index] = item
+            for (offset, item) in items.dropFirst(current * capacity).prefix(capacity).enumerated() {
+                cells[offset] = item
             }
-            if current > 0 { cells[capacity] = SayEyeItem("နောက်သို့", "arrow.backward", .previous) }
-            else if path.count > 1 { cells[capacity] = Self.back }
-            if grid.columns >= 3 && path.count > 1 { cells[capacity + 1] = Self.home }
-            if count > 1 { cells[grid.count - 1] = next }
+            cells[capacity] = menu
+            if grid.columns >= 3 && mode == .none { cells[capacity + 1] = shortcut }
         }
+        if count > 1 { cells[grid.count - 1] = next }
         return cells
     }
 }

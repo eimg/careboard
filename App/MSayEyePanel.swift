@@ -410,10 +410,7 @@ struct MSayEyePanel: View {
     let deck: SayEyeDeck
     let playbackIssue: String?
     let onStop: () -> Void
-    let onCommand: (SayEyeItem.Command) -> Void
-    @State private var page = 0
-    @State private var parents = [Int: Int]()
-    @State private var pendingPage = 0
+    let onCommand: (SayEyeItem.Command, Int) -> Void
     @StateObject private var tracker = SayEyeTracker()
     @EnvironmentObject private var recent: SayRecentCalibration
     @AppStorage("msay.eye.method") private var method = SayGaze.Method.blink
@@ -422,7 +419,6 @@ struct MSayEyePanel: View {
             ? .pair : (UIDevice.current.userInterfaceIdiom == .pad ? .standard : .compact)
     @AppStorage("msay.eye.blink") private var blink = 0.4
     @AppStorage("msay.eye.dwell") private var dwell = 1.5
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SayPreference.captions) private var captions = false
@@ -430,84 +426,66 @@ struct MSayEyePanel: View {
         if tracker.phase == .practice {
             return (0..<grid.count).map { SayEyeItem(String($0 + 1), "circle", .act(.cancel)) }
         }
-        return deck.page(page, grid: grid)
+        return deck.page(deck.pageIndex, grid: grid)
     }
 
     private var layoutHint: String {
         switch grid {
-        case .pair: return "Choose on the left, advance on the right. Back appears after every two choices."
-        case .classic, .compact: return "Look lower left to go back. Look lower right for more choices."
-        case .standard, .extended: return "Use the bottom row for Back, Home and more choices. Larger screens work best."
+        case .pair: return "Select on the left. Next is on the right. Controls or Return appears after every two choices."
+        default: return "Controls stays at lower left. Use it for boards, sound, pause and message actions. Next is at lower right."
         }
+    }
+
+    private func send(_ command: SayEyeItem.Command) {
+        tracker.resetFocus()
+        onCommand(command, deck.pageCount(grid: grid))
     }
 
     private func select(_ index: Int) {
         guard tracker.phase == .talking, visible.indices.contains(index), let item = visible[index] else { return }
-        tracker.resetFocus()
-        let current = page
-        page = 0
-        switch item.command {
-        case .next:
-            page = (current + 1) % deck.pageCount(grid: grid)
-            return
-        case .previous:
-            page = max(0, current - 1)
-            return
-        case .act(.choose):
-            pendingPage = current
-            page = current
-        case .act(.cancel), .act(.confirm): page = pendingPage
-        case .touch: tracker.stop()
-        default: page = current
-        }
-        onCommand(item.command)
+        send(item.command)
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             HStack {
                 Button {
                     tracker.stop()
-                    onStop()
-                    dismiss()
+                    send(.touch)
                 } label: {
-                    Image(systemName: "xmark").frame(width: 48, height: 48).contentShape(Rectangle())
-                }
-                .accessibilityLabel("End session").accessibilityIdentifier("msay-exit")
+                    Label("Touch", systemImage: "hand.tap.fill").frame(minHeight: 46)
+                }.accessibilityIdentifier("msay-use-touch")
                 Spacer()
+                Image(systemName: "eye.fill").foregroundStyle(Color.sayInk)
                 Text("Eye Control").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button {
-                    onCommand(.mute)
-                } label: {
-                    Image(systemName: speak ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .frame(width: 48, height: 48).contentShape(Rectangle())
-                }.accessibilityLabel(speak ? "Mute messages" : "Speak messages")
+                if tracker.phase == .setup {
+                    Button { send(.mute) } label: {
+                        Image(systemName: speak ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                            .frame(width: 48, height: 46)
+                    }.accessibilityLabel(speak ? "Mute messages" : "Speak messages")
+                } else {
+                    Button { tracker.stop() } label: {
+                        Image(systemName: "video.slash.fill").frame(width: 48, height: 46)
+                    }.accessibilityLabel("Stop camera").accessibilityIdentifier("msay-eye-stop")
+                }
             }
-            .font(.title3.weight(.semibold)).foregroundStyle(.primary).padding(.top, 4)
+            .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             switch tracker.phase {
             case .setup: setup
             case .result: result
             default: active
             }
         }
-        .onChange(of: deck.path) { [old = deck.path] path in
-            if path.count > old.count {
-                parents[path.count] = pendingPage
-                page = 0
-            } else {
-                page = parents[path.count + 1] ?? 0
-                parents = parents.filter { $0.key <= path.count }
-            }
-        }
         .onChange(of: tracker.sequence) { value in
-            if value > 0, let index = tracker.answer { select(index) }
+            if value > 0, tracker.tracked, let index = tracker.answer { select(index) }
         }
         .onChange(of: tracker.tracked) { tracked in
-            if !tracked && deck.reviewing { page = pendingPage; onCommand(.act(.cancel)) }
+            if !tracked && deck.reviewing { send(.act(.cancel)) }
         }
         .onChange(of: tracker.phase) { phase in
-            if phase == .setup { page = 0; onStop() }
+            if phase == .setup { onStop() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             if tracker.phase != .setup { tracker.stop("Paused. Start again when ready.") }
@@ -539,7 +517,7 @@ struct MSayEyePanel: View {
                         Button("Open Settings") { openURL(url) }
                     }
                 }
-                control(resume ? "Resume eye control" : "Start talking", icon: "eye.fill", primary: true) { begin(false) }
+                control(resume ? "Resume eye control" : "Start Eye Control", icon: "eye.fill", primary: true) { begin(false) }
                     .disabled(tracker.waiting)
                     .accessibilityIdentifier("msay-eye-start")
                 if recent.hasSaved {
@@ -584,12 +562,8 @@ struct MSayEyePanel: View {
                 control("Practice silently", icon: "scope") { begin(true) }
                     .disabled(tracker.waiting)
                     .accessibilityIdentifier("msay-eye-practice")
-                Text("Eye Control is experimental. Check for unintended selections. Practice is optional. The screen stays awake during tracking. Resting pauses selection. The camera stops after five minutes without a face. Forget calibration clears all saved layouts. Help cannot call staff.")
+                Text("Eye Control is experimental. Check for unintended selections. Practice is optional. The screen stays awake during tracking. Pause keeps the camera on for hands-free resume. Stop camera ends tracking. The camera stops after five minutes without a face. Forget calibration clears all saved layouts. Help cannot call staff.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Button("Use touch instead") {
-                    tracker.stop()
-                    onCommand(.touch)
-                }.frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("msay-use-touch")
             }
             .padding(.horizontal, 6).padding(.bottom)
         }.frame(maxWidth: 620)
@@ -631,14 +605,14 @@ struct MSayEyePanel: View {
             VStack(spacing: 10) {
                 ScrollViewReader { scroll in
                     ScrollView {
-                        status.frame(maxWidth: .infinity, minHeight: min(96, size.height * 0.18))
+                        status.frame(maxWidth: .infinity, minHeight: min(140, max(58, size.height * 0.22)))
                             .id("readout")
                     }
                     .onChange(of: deck.text) { _ in
-                        scroll.scrollTo("readout", anchor: .bottom)
+                        scroll.scrollTo("readout", anchor: .top)
                     }
                 }
-                .frame(height: min(96, size.height * 0.18))
+                .frame(height: min(140, max(58, size.height * 0.22)))
                 GeometryReader { field in
                     ZStack {
                         if tracker.phase == .calibrating {
@@ -651,20 +625,6 @@ struct MSayEyePanel: View {
                         }
                     }
                 }
-                HStack {
-                    if tracker.phase == .talking {
-                        control("Touch", icon: "hand.tap.fill") {
-                            tracker.stop()
-                            onCommand(.touch)
-                        }
-                    }
-                    control("Stop camera", icon: "video.slash.fill") { tracker.stop() }
-                        .accessibilityIdentifier("msay-eye-stop")
-                }
-                // Keep the grid in the same place as the calibration dots,
-                // even when the two footer actions share a narrow screen.
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .onChange(of: size) { _ in
                 tracker.stop("Screen size changed. Start again when ready.")
@@ -696,7 +656,7 @@ struct MSayEyePanel: View {
                 ProgressView(value: max(0, 1 - tracker.progress)).tint(.sayInk)
             } else {
                 let pages = deck.pageCount(grid: grid)
-                Text(deck.title + (pages > 1 ? "  ·  \(page % pages + 1) / \(pages)" : ""))
+                Text(deck.title + (pages > 1 ? "  ·  \(deck.pageIndex % pages + 1) / \(pages)" : ""))
                     .font(.headline).burmeseLineSpacing(relativeTo: .headline)
                     .foregroundStyle(Color.sayInk).accessibilityIdentifier("msay-eye-page")
                 if !deck.text.isEmpty {
@@ -728,47 +688,34 @@ struct MSayEyePanel: View {
         }
     }
 
+    private func isCover(_ item: SayEyeItem) -> Bool {
+        if case .open = item.command { return true }
+        return false
+    }
+
     private func tile(_ index: Int, _ item: SayEyeItem) -> some View {
-        let active = tracker.gaze.focus == index
+        let active = tracker.tracked && tracker.gaze.focus == index
         let goal = tracker.phase == .practice && tracker.target == index
-        let ink: Color = switch item.icon {
-        case "xmark.circle.fill", "stop.circle.fill", "bolt.heart.fill": .red
-        case "hand.raised.fill": .orange
-        default: .sayInk
-        }
-        let navigation = item.command == .next || item.command == .previous || item.icon == "arrow.backward"
+        let navigation = item.choice == nil && !deck.reviewing && !goal && !isCover(item)
+        let selected = item.choice != nil && item.choice?.id == deck.selected
         return GeometryReader { proxy in
             let compact = proxy.size.width < 150 || proxy.size.height < 155
-            let symbol: CGFloat = compact ? 24 : (grid == .pair ? 42 : 33)
+            let size = min(proxy.size.width * 0.58, min(124, max(28, proxy.size.height * 0.45)))
             ScrollView {
                 Button { select(index) } label: {
-                    VStack(spacing: compact ? 4 : 8) {
-                        if let choice = item.choice {
-                            ChoiceLabel(choice: choice, picturesOnly: item.picturesOnly, captions: captions,
-                                        symbolSize: symbol, compact: compact)
-                        } else {
-                            Image(systemName: goal ? "star.fill" : item.icon)
-                                .font(.system(size: symbol, weight: .medium))
-                                .foregroundStyle(goal ? Color.orange : ink)
-                            Text(item.title).font(compact ? .subheadline.bold() : .title3.bold())
-                                .burmeseLineSpacing().fixedSize(horizontal: false, vertical: true)
-                            if captions, let gloss = SayCaption.english[item.title] {
-                                Text(gloss).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .multilineTextAlignment(.center)
-                    .padding(compact ? 6 : 10).frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                    .contentShape(Rectangle())
+                    CommunicationLabel(item: goal ? SayEyeItem(item.title, "star.fill", item.command) : item,
+                                       size: size, captions: captions, compact: compact)
+                        .padding(compact ? 5 : 10)
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CommunicationTileStyle(selected: selected, navigation: navigation))
+                .accessibilityLabel(item.title)
                 .accessibilityIdentifier("msay-eye-tile-\(index)")
             }
-            .id(item.title)
-            .background(navigation ? Color.sayInk.opacity(0.09) : Color(uiColor: .secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .id(item.command)
+            .clipShape(RoundedRectangle(cornerRadius: navigation ? 18 : 24))
             .overlay(alignment: .topTrailing) {
-                if active {
+                if active && tracker.tracked {
                     ring(tracker.gaze.progress, size: compact ? 16 : 23)
                         .padding(12).allowsHitTesting(false)
                 }

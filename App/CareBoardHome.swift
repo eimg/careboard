@@ -12,8 +12,8 @@ extension Color {
     })
     static let sayCanvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? .systemGroupedBackground
-            : UIColor(red: 0.94, green: 0.97, blue: 0.965, alpha: 1)
+            ? UIColor(red: 0.042, green: 0.105, blue: 0.103, alpha: 1)
+            : UIColor(red: 0.935, green: 0.965, blue: 0.948, alpha: 1)
     })
 }
 
@@ -56,72 +56,39 @@ struct CareBoardHome: View {
     @StateObject private var recent = SayRecentCalibration()
     @State private var boards = [BoardDocument]()
     @State private var opened = false
-    @State private var playing: BoardDocument?
+    @State private var initial: BoardDocument?
+    @State private var managing = false
+    @State private var busy = false
     @State private var editing: BoardDocument?
     @State private var deleting: BoardDocument?
     @State private var sharing: BoardDocument?
     @State private var incoming: BoardDocument?
-    private var libraryVisible: Bool { playing == nil && editing == nil && !settings }
+    private var libraryVisible: Bool { !busy && editing == nil && !settings }
     @State private var exportCandidate: BoardDocument?
     @State private var exporting = false
     @State private var importing = false
     @State private var settings = false
     @State private var templates = [BoardDocument]()
     @State private var issue: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let store = BoardStore(directory: URL.applicationSupportDirectory.appending(path: "Board Library"))
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    HStack {
-                        Text("My boards").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Menu {
-                            Button { importing = true } label: { Label("Import board", systemImage: "square.and.arrow.down") }
-                            Menu("Add starter board") {
-                                ForEach(templates) { template in
-                                    Button(template.name) { add(template) }
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "square.and.arrow.down").font(.title2).frame(width: 44, height: 44)
-                        }.accessibilityLabel("Import or add starter board")
-                    }
-                    Button { editing = BoardDocument(name: "") } label: {
-                        Label("Create board", systemImage: "plus").font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.sayFill, in: RoundedRectangle(cornerRadius: 18))
-                            .foregroundStyle(.white).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityIdentifier("create-board")
-                    LazyVGrid(columns: [GridItem(typeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: 280), spacing: 14)], spacing: 14) {
-                        ForEach(boards) { board in card(board) }
-                    }
-                    Text("Works offline. Messages are for people nearby. Help cannot call staff.")
-                        .font(.footnote).foregroundStyle(.secondary)
+        Group {
+            if managing {
+                management
+            } else if opened {
+                BoardPlayer(boards: boards, initial: initial, busy: $busy) {
+                    initial = nil
+                    managing = true
                 }
-                .padding(20).frame(maxWidth: 1024).frame(maxWidth: .infinity)
-            }
-            .background(Color.sayCanvas.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    HStack {
-                        Image("CareBoardMark").foregroundStyle(Color.sayInk).accessibilityHidden(true)
-                        Text("CareBoard").font(.title3.bold())
-                    }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { settings = true } label: { Label("Settings", systemImage: "slider.horizontal.3") }
-                        .accessibilityIdentifier("msay-settings")
-                }
+                .environmentObject(recent)
+            } else {
+                Button("Open library", action: start)
             }
         }
         .tint(.sayInk)
         .onAppear(perform: start)
-        .fullScreenCover(item: $playing) { BoardPlayer(board: $0).environmentObject(recent) }
         .sheet(isPresented: $settings) { BoardSettings() }
         .sheet(item: $editing) { draft in
             BoardEditor(board: draft, save: save).environmentObject(recent)
@@ -162,40 +129,58 @@ struct CareBoardHome: View {
         } message: { Text(issue ?? "") }
     }
 
-    private func card(_ board: BoardDocument) -> some View {
-        HStack(spacing: 0) {
-            Button {
-                last = board.id.uuidString
-                playing = board
-            } label: {
-                HStack(spacing: 15) {
-                    if !typeSize.isAccessibilitySize {
-                        Image(systemName: board.symbol).font(.title2.bold())
-                            .foregroundStyle(Color.sayInk).frame(width: 54, height: 54)
-                            .background(Color.sayInk.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
-                            .accessibilityHidden(true)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(board.name).font(.title3.bold()).burmeseLineSpacing()
-                        Text(board.pages.count == 1 ? "1 page" : "\(board.pages.count) pages")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
+    private var management: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button { editing = BoardDocument(name: "") } label: {
+                        Label("Create board", systemImage: "plus.circle.fill")
+                    }.accessibilityIdentifier("create-board")
+                    Button { importing = true } label: { Label("Import board", systemImage: "square.and.arrow.down") }
+                    Menu {
+                        ForEach(templates) { template in
+                            Button(template.name) { add(template) }
+                        }
+                    } label: { Label("Add starter board", systemImage: "square.stack") }
+                    Button { settings = true } label: { Label("Settings", systemImage: "slider.horizontal.3") }
+                        .accessibilityIdentifier("msay-settings")
                 }
-                .multilineTextAlignment(.leading).padding(.leading, 16).padding(.vertical, 15)
-                .frame(maxWidth: .infinity, minHeight: 94).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel(board.name)
-            Menu {
-                Button { editing = board } label: { Label("Edit", systemImage: "pencil") }
-                Button { add(board) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-                Button { exportCandidate = board } label: { Label("Export", systemImage: "square.and.arrow.up") }
-                Divider()
-                Button(role: .destructive) { deleting = board } label: { Label("Delete", systemImage: "trash") }
-            } label: {
-                Image(systemName: "ellipsis.circle").font(.title2).frame(width: 52, height: 52)
-            }.accessibilityLabel("Manage " + board.name)
+                Section {
+                    ForEach(boards) { board in
+                        HStack {
+                            Button { editing = board } label: {
+                                HStack(spacing: 12) {
+                                    CardArt(symbol: board.symbol, size: 44, cover: true)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(board.name).font(.headline).burmeseLineSpacing().foregroundStyle(.primary)
+                                        Text(board.pages.count == 1 ? "1 page" : "\(board.pages.count) pages")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                }.contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                            Menu {
+                                Button { editing = board } label: { Label("Edit", systemImage: "pencil") }
+                                Button { add(board) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                                Button { exportCandidate = board } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                                Divider()
+                                Button(role: .destructive) { deleting = board } label: { Label("Delete", systemImage: "trash") }
+                            } label: {
+                                Image(systemName: "ellipsis.circle").font(.title2).frame(width: 48, height: 48)
+                            }.buttonStyle(.borderless).accessibilityLabel("Manage " + board.name)
+                        }
+                    }
+                } header: { Text("Edit boards") } footer: {
+                    Text("Messages are for people nearby. Help cannot call staff.")
+                }
+            }
+            .navigationTitle("Manage")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { managing = false }.accessibilityIdentifier("close-manage")
+                }
+            }
         }
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
     }
 
     private func start() {
@@ -214,7 +199,7 @@ struct CareBoardHome: View {
             opened = true
             if snapshot.unreadable > 0 {
                 issue = "\(snapshot.unreadable) unreadable board files were kept on disk."
-            } else if direct && incoming == nil { playing = boards.first { $0.id.uuidString == last } }
+            } else if direct && incoming == nil { initial = boards.first { $0.id.uuidString == last } }
         } catch { issue = error.localizedDescription }
     }
 

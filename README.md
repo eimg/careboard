@@ -7,20 +7,30 @@ Create, share and use communication boards on iPhone and iPad. A board works off
 Open **Yes or No** for two large answers. In **Guided Conversation**, selecting No leads to a follow-up question. **Pain & Discomfort** links each location to its own intensity choices. **Everyday Needs**, **Family & Comfort** and **Picture Board** offer other starting points. All six are [ordinary editable files](Core/Boards).
 
 - **Touch** a choice to display its message, follow a link or do both. Repeat or clear a displayed message without leaving the board. Back returns to the previous page.
-- **Eye Control** opens from the eye icon on any board. Position a compatible device securely, calibrate with the person who will use it, and try the silent practice. Choose dwell or long blink and 1, 2, 4, 6 or 8 choices per screen. Recalibrate after moving the device or switching users. Return to Touch to continue on the same page.
-- **Settings** controls speech, optional confirmation, captions, larger tiles, keeping the screen awake and opening the last board at launch. When confirmation and sound are enabled, people nearby can hear a preview before the user confirms or cancels. Mute speech for silent use.
-- **Audio** uses a personal recording first, then one of 108 included Burmese clips for matching text. For custom Burmese speech, download a voice once under Settings → Read Aloud. Text remains visible without a voice. Record a choice in any language.
+- **Eye Control** opens from the eye icon on the library or any board. Position a compatible device securely, calibrate with the person who will use it, and try the silent practice. Choose dwell or long blink and 1, 2, 4, 6 or 8 choices per screen. Recalibrate after moving the device or switching users. Return to Touch to continue on the same page.
+- **Manage → Settings** controls speech, optional confirmation, captions, larger tiles, keeping the screen awake and opening the last board at launch. When confirmation and sound are enabled, people nearby can hear a preview before the user confirms or cancels. Mute speech for silent use.
+- **Audio** uses a personal recording first, then one of 108 included Burmese clips for matching text. For custom Burmese speech, download a voice once under Manage → Settings → Read Aloud. Text remains visible without a voice. Record a choice in any language.
 
 CareBoard communicates with people nearby. It cannot page staff or replace a call bell. Eye Control can miss or misinterpret a selection. Check the setup with each person and keep another way to communicate available. Review wording, audio and links before use. A selection by itself does not establish consent.
 
+## Navigate with your eyes
+
+After setup, use the same dwell or blink selection on board covers, choices and controls. Switch boards without stopping the camera. Each board opens at its start page. Returning to the library clears the latest answer and restores the library page.
+
+- Choose **Controls** at lower left. In the one-choice layout, select Next on the right to reach Controls after every two choices or at the end. Use **Return** to leave Controls.
+- Choose **Boards** to go to the library. **Back** returns from a linked page, while **Previous** goes back one screen of choices. **Next** cycles to the first screen at the end.
+- To hear the last message, enable sound and choose **Repeat**. **Clear** removes it. Toggle sound or captions without leaving the board.
+- **Pause** leaves the camera on and removes all gaze targets except **Resume** at the lower right. Resume restores the current page. To turn the camera off, tap **Stop camera** or **Touch**. Camera interruptions, device rotation or prolonged loss of tracking can require setup again.
+- Switch to **Touch** and return to the library to open **Manage**. The built-in gaze targets cannot edit, delete, import or export documents.
+
 ## Make a board
 
-1. Select **Create board** or use a board’s ellipsis menu to duplicate and edit it. Name the board and choose its cover symbol.
+1. In the library, tap **Manage**. Select **Create board** or use a board’s ellipsis menu to duplicate and edit it. Name the board and choose its cover symbol.
 2. Add a choice. Its label also serves as an accessibility description. Optionally add a caption, longer message, symbol, photo or recording. Pictures-only pages keep the label available to VoiceOver.
 3. For a follow-up, use **Page options → Add page**. Fill in the new page, switch back with the page picker, and link a choice to it. Select **Open page** for silent navigation or **Message and open page** to communicate first. Every page must be reachable from the start page.
 4. Use Edit in the choices section to reorder or delete items. Preview the board, then save. Changes stay in the editor until saved.
 
-Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes photos, personal text and recordings. From My boards, the import menu lets you add a file or a fresh starter board. Each import creates a new copy. Review private content before sharing.
+Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes photos, personal text and recordings. From Manage, you can add a file or a fresh starter board. Each import creates a new copy. Review private content before sharing.
 
 Existing standalone CareBoard personal phrases migrate to **My phrases** at first launch. Speech, captions, confirmation, tile size and calibration preferences are retained. The former Quick Talk, Free Talk and mode picker are no longer separate screens.
 

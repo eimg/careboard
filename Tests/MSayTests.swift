@@ -309,32 +309,138 @@ final class MSayTests: XCTestCase {
     }
 
     func testAllGazeLayoutsPreserveChoiceOrderAndNavigation() throws {
-        for board in try BoardDocument.templates() {
-            var queue = [BoardSession(board: board)]
+        let boards = try BoardDocument.templates()
+        for board in boards {
+            var queue = [CommunicationSession(initial: board)]
             var visited = Set<UUID>()
             while let session = queue.popLast() {
-                guard visited.insert(session.page.id).inserted else { continue }
-                let deck = SayEyeDeck(session: session, captions: true)
+                let active = try XCTUnwrap(session.board)
+                guard visited.insert(active.page.id).inserted else { continue }
+                let deck = SayEyeDeck(session: session, boards: boards, captions: true, speak: false)
                 for grid in SayGrid.allCases {
                     let count = deck.pageCount(grid: grid)
                     let pages = (0..<count).map { deck.page($0, grid: grid) }
                     let visible = pages.flatMap { $0 }.compactMap { $0 }
-                    XCTAssertEqual(visible.compactMap(\.choice), session.page.choices)
-                    if session.path.count > 1 { XCTAssertTrue(visible.contains { $0.command == .act(.back) }) }
+                    XCTAssertEqual(visible.compactMap(\.choice), active.page.choices)
+                    XCTAssertTrue(visible.contains { $0.command == .controls })
                     for page in pages {
                         XCTAssertEqual(page.count, grid.count)
                         if count > 1 { XCTAssertEqual(page.last??.command, .next) }
                     }
                 }
                 for item in deck.items {
-                    guard case .act(let action) = item.command else { return XCTFail() }
                     var next = session
-                    next.perform(action, confirm: false)
-                    if next.path != session.path { queue.append(next) }
+                    next.perform(item.command, boards: boards, confirm: false)
+                    if next.board?.path != active.path { queue.append(next) }
                 }
             }
             XCTAssertEqual(visited.count, board.pages.count)
         }
+    }
+
+    /// Traverse only reachable calibrated targets, including single-choice layouts.
+    func testHandsFreeTripThroughLibraryLinkedBoardsAndControls() throws {
+        let boards = try BoardDocument.templates()
+        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        let family = try XCTUnwrap(boards.first { $0.name == "Family & Comfort" })
+        for grid in SayGrid.allCases {
+            var session = CommunicationSession()
+            var sound = true
+            func deck() -> SayEyeDeck {
+                SayEyeDeck(session: session, boards: boards, captions: false, speak: sound)
+            }
+            @discardableResult
+            func select(_ command: SayEyeItem.Command) throws -> BoardSession.Feedback {
+                let count = deck().pageCount(grid: grid)
+                for _ in 0..<count {
+                    let visible = deck().page(session.visibleSlice, grid: grid).compactMap { $0?.command }
+                    if visible.contains(command) {
+                        if command == .mute { sound.toggle() }
+                        return session.perform(command, boards: boards, confirm: true, count: count)
+                    }
+                    guard visible.contains(.next) else { break }
+                    session.perform(.next, boards: boards, confirm: true, count: count)
+                }
+                XCTFail("Unreachable \(command) on \(grid)")
+                throw BoardError.missingLink
+            }
+            try select(.open(needs.id))
+            let link = try XCTUnwrap(needs.pages[0].choices.first { $0.action == .link })
+            try select(.act(.choose(link.id)))
+            let choice = try XCTUnwrap(session.board?.page.choices.first)
+            XCTAssertEqual(try select(.act(.choose(choice.id))), .preview(choice))
+            try select(.act(.cancel))
+            XCTAssertNil(session.board?.delivered)
+            try select(.act(.choose(choice.id)))
+            XCTAssertEqual(try select(.act(.confirm)), .speak(choice))
+            try select(.controls)
+            XCTAssertEqual(try select(.act(.replay)), .speak(choice))
+            try select(.controls)
+            try select(.pause)
+            let resting = deck().page(0, grid: grid).compactMap { $0?.command }
+            XCTAssertEqual(resting, [.resume])
+            session.perform(.library, boards: boards, confirm: false)
+            XCTAssertEqual(session.overlay, .paused)
+            try select(.resume)
+            XCTAssertEqual(session.board?.delivered, choice)
+            try select(.controls)
+            try select(.act(.clear))
+            XCTAssertNil(session.board?.delivered)
+            try select(.controls)
+            try select(.act(.back))
+            XCTAssertEqual(session.board?.page, needs.pages.first)
+            try select(.controls)
+            try select(.mute)
+            XCTAssertFalse(sound)
+            try select(.controls)
+            try select(.library)
+            XCTAssertNil(session.board)
+            try select(.open(family.id))
+            XCTAssertEqual(session.board?.board.id, family.id)
+            XCTAssertNil(session.board?.delivered)
+            try select(.controls)
+            try select(.closeControls)
+            XCTAssertEqual(session.overlay, .none)
+        }
+    }
+
+    func testRestorePagesAndDiscardUnconfirmedMessagesWhenInterrupted() throws {
+        let boards = try BoardDocument.templates()
+        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        var session = CommunicationSession()
+        session.perform(.next, boards: boards, confirm: false, count: 3)
+        session.perform(.open(needs.id), boards: boards, confirm: false)
+        session.perform(.next, boards: boards, confirm: false, count: 3)
+        session.perform(.next, boards: boards, confirm: false, count: 3)
+        let link = try XCTUnwrap(needs.pages[0].choices.first { $0.action == .link })
+        session.perform(.act(.choose(link.id)), boards: boards, confirm: false)
+        XCTAssertEqual(session.slice, 0)
+        let id = try XCTUnwrap(session.board?.page.choices.first?.id)
+        session.perform(.act(.choose(id)), boards: boards, confirm: true)
+        session.interrupt()
+        XCTAssertEqual(session.perform(.act(.confirm), boards: boards, confirm: true), .none)
+        session.perform(.act(.back), boards: boards, confirm: false)
+        XCTAssertEqual(session.slice, 2)
+        session.perform(.library, boards: boards, confirm: false)
+        XCTAssertEqual(session.slice, 1)
+        var preview = CommunicationSession(initial: needs, preview: true)
+        preview.perform(.library, boards: boards, confirm: false)
+        XCTAssertEqual(preview.board?.board.id, needs.id)
+    }
+
+    func testChangingLayoutsDoesNotLoseLinkedPageOrRestoreAnInvalidSlice() throws {
+        let boards = try BoardDocument.templates()
+        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        let link = try XCTUnwrap(needs.pages[0].choices.first { $0.action == .link })
+        var session = CommunicationSession(initial: needs)
+        session.perform(.next, boards: boards, confirm: false, count: 3)
+        session.perform(.act(.choose(link.id)), boards: boards, confirm: false)
+        session.resetPagination()
+        XCTAssertEqual(session.board?.page.id, link.destination)
+        session.perform(.next, boards: boards, confirm: false, count: 3)
+        session.perform(.act(.back), boards: boards, confirm: false)
+        XCTAssertEqual(session.board?.page.id, needs.pages[0].id)
+        XCTAssertEqual(session.slice, 0)
     }
 
     func testConfirmCancelAndReplayDoNotNavigateUntilCommit() throws {
@@ -345,7 +451,9 @@ final class MSayTests: XCTestCase {
         XCTAssertEqual(session.perform(.replay, confirm: true), .preview(choice))
         XCTAssertNil(session.delivered)
         XCTAssertEqual(session.path, [0])
-        let deck = SayEyeDeck(session: session, captions: true)
+        var review = CommunicationSession(initial: board)
+        review.perform(.act(.choose(choice.id)), boards: [board], confirm: true)
+        let deck = SayEyeDeck(session: review, boards: [board], captions: true, speak: false)
         for grid in SayGrid.allCases {
             XCTAssertEqual(deck.page(0, grid: grid).compactMap { $0?.command }, [.act(.cancel), .act(.confirm)])
         }

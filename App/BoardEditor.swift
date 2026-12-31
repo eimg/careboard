@@ -133,7 +133,7 @@ struct BoardEditor: View {
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 42, height: 42)
                                 .clipShape(RoundedRectangle(cornerRadius: 9))
                         } else {
-                            Image(systemName: choice.symbol).font(.title2).frame(width: 42)
+                            CardArt(symbol: choice.symbol, size: 42)
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(choice.label).font(.headline).foregroundStyle(.primary).burmeseLineSpacing()
@@ -267,7 +267,7 @@ private struct SymbolMenu: View {
 
     var body: some View {
         Button { choosing = true } label: {
-            Image(systemName: symbol).font(.title).frame(width: 48, height: 48)
+            CardArt(symbol: symbol, size: 48)
         }.accessibilityLabel("Choose symbol").buttonStyle(.borderless)
         .sheet(isPresented: $choosing) {
             NavigationStack {
@@ -275,9 +275,9 @@ private struct SymbolMenu: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 60))]) {
                         ForEach(Self.symbols, id: \.self) { item in
                             Button { symbol = item; choosing = false } label: {
-                                Image(systemName: item).font(.title).frame(width: 60, height: 60)
+                                CardArt(symbol: item, size: 48).frame(width: 60, height: 60)
                                     .background(Color.sayInk.opacity(item == symbol ? 0.14 : 0), in: Circle())
-                            }
+                            }.accessibilityLabel(item.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
                         }
                     }.padding()
                 }
