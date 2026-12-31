@@ -2,6 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
+    static let careBoardIris = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 186 / 255, green: 184 / 255, blue: 229 / 255, alpha: 1)
+            : UIColor(red: 88 / 255, green: 87 / 255, blue: 129 / 255, alpha: 1)
+    })
+
     // White labels need a dark fill even in Dark Mode. Standalone symbols need a lighter tint there.
     private static let deepTeal = UIColor(red: 0.02, green: 0.42, blue: 0.39, alpha: 1)
     static let sayFill = Color(uiColor: deepTeal)

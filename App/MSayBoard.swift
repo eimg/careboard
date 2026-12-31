@@ -101,7 +101,7 @@ struct BoardPlayer: View {
             } else {
                 HStack(spacing: 9) {
                     Image("CareBoardMark").resizable().scaledToFit().frame(width: 32)
-                        .foregroundStyle(Color.sayInk).accessibilityHidden(true)
+                        .foregroundStyle(Color.careBoardIris).accessibilityHidden(true)
                     Text("CareBoard").font(.system(.title2, design: .rounded, weight: .bold))
                 }.accessibilityAddTraits(.isHeader)
                 Spacer()
