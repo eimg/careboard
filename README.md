@@ -1,15 +1,28 @@
 # CareBoard
 
-CareBoard is a Burmese communication board for iPhone and iPad. Tap a large tile or use Eye Control on a compatible device. A selection can display a message in large type and speak it aloud. The boards work offline, without an account or keyboard setup.
+Create, share and use communication boards on iPhone and iPad. A board works offline, through touch or experimental eye input. Anyone can hold the device, read a prompt aloud or point to a choice. There are no accounts or separate roles.
 
-- **Yes / No** keeps six answers in place for repeated questions. Replay repeats the message without changing the answer count.
-- **Quick Talk** includes everyday needs, communication requests and a pain board with optional location and intensity follow-ups.
-- **Free Talk** helps build Burmese sentences from guided choices, words and characters. You can also type, edit and undo before speaking.
-- **Eye Control** supports all three boards. Choose dwell or blink selection and 1, 2, 4, 6 or 8 choices per page. Navigation has separate controls on the larger grids. Practice is optional. A saved calibration can be reused with the same device position and orientation.
+## Try a board
 
-Open **Caregiver settings** to save up to 16 personal phrases, change display and confirmation options, or reopen the last mode on launch. The 108 included Htet Myat clips play immediately. For other text, open **Read Aloud** and download Htet Myat, Shoon, Thazin or Ko Banyar once. A message remains visible even when a voice is unavailable.
+Open **Yes or No** for two large answers. In **Guided Conversation**, selecting No leads to a follow-up question. **Pain & Discomfort** links each location to its own intensity choices. **Everyday Needs**, **Family & Comfort** and **Picture Board** offer other starting points. All six are [ordinary editable files](Core/Boards).
 
-CareBoard communicates with people nearby. It cannot page staff or replace a call bell. Eye Control is experimental and may miss or misinterpret a selection. Check the setup with each person and keep another way to communicate available. Review phrases and pronunciations with Burmese speakers and the care team before clinical use.
+- **Touch** a choice to display its message, follow a link or do both. Repeat or clear a displayed message without leaving the board. Back returns to the previous page.
+- **Eye Control** opens from the eye icon on any board. Position a compatible device securely, calibrate with the person who will use it, and try the silent practice. Choose dwell or long blink and 1, 2, 4, 6 or 8 choices per screen. Recalibrate after moving the device or switching users. Return to Touch to continue on the same page.
+- **Settings** controls speech, optional confirmation, captions, larger tiles, keeping the screen awake and opening the last board at launch. When confirmation and sound are enabled, people nearby can hear a preview before the user confirms or cancels. Mute speech for silent use.
+- **Audio** uses a personal recording first, then one of 108 included Burmese clips for matching text. For custom Burmese speech, download a voice once under Settings → Read Aloud. Text remains visible without a voice. Record a choice in any language.
+
+CareBoard communicates with people nearby. It cannot page staff or replace a call bell. Eye Control can miss or misinterpret a selection. Check the setup with each person and keep another way to communicate available. Review wording, audio and links before use. A selection by itself does not establish consent.
+
+## Make a board
+
+1. Select **Create board** or use a board’s ellipsis menu to duplicate and edit it. Name the board and choose its cover symbol.
+2. Add a choice. Its label also serves as an accessibility description. Optionally add a caption, longer message, symbol, photo or recording. Pictures-only pages keep the label available to VoiceOver.
+3. For a follow-up, use **Page options → Add page**. Fill in the new page, switch back with the page picker, and link a choice to it. Select **Open page** for silent navigation or **Message and open page** to communicate first. Every page must be reachable from the start page.
+4. Use Edit in the choices section to reorder or delete items. Preview the board, then save. Changes stay in the editor until saved.
+
+Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes photos, personal text and recordings. From My boards, the import menu lets you add a file or a fresh starter board. Each import creates a new copy. Review private content before sharing.
+
+Existing standalone CareBoard personal phrases migrate to **My phrases** at first launch. Speech, captions, confirmation, tile size and calibration preferences are retained. The former Quick Talk, Free Talk and mode picker are no longer separate screens.
 
 ## Build
 
@@ -22,7 +35,7 @@ open CareBoard.xcodeproj
 
 The script fetches the pinned ONNX Runtime 1.24.2 archive from NuGet, verifies its SHA-256 digest and extracts the device and simulator frameworks under `.build/Nara`. Run it again after deleting that folder. The project includes its own speech code, language data and audio. No other app or checkout is required.
 
-Choose the **CareBoard** scheme and an iPhone or iPad simulator. For a device build, select your signing team and a bundle identifier available to that team. Live Eye Control needs a front camera with ARKit face tracking. Setup, editing with the system keyboard, caregiver settings and ending a session use touch or system accessibility controls.
+Choose the **CareBoard** scheme and an iPhone or iPad simulator. For a device build, select your signing team and a bundle identifier available to that team. Live Eye Control needs a front camera with ARKit face tracking. Setup, board editing, settings and ending a session use touch or system accessibility controls.
 
 ## Test
 
@@ -34,7 +47,7 @@ xcodebuild -project CareBoard.xcodeproj -scheme CareBoard \
   -parallel-testing-enabled NO test
 ```
 
-Replace the placeholder with an available simulator ID running iOS 17 or later. The core suite covers board state, composition, pronunciation clip matching, gaze filtering and calibration. Run the UI tests on both a compact phone and a landscape iPad. The debug simulator uses touch to exercise gaze actions. Verify tracking, dwell, blink, pause and recovery on compatible hardware.
+Replace the placeholder with an available simulator ID running iOS 17 or later. The core suite covers document validation, persistence, migration, selection and navigation, gaze pagination, calibration and bundled speech clips. Run the UI tests on both a compact phone and a landscape iPad. The debug simulator uses touch to exercise gaze actions. Verify tracking, dwell, blink, pause and recovery on compatible hardware.
 
 To include real synthesis in the hosted tests, run the app once on a disposable simulator. Copy [nara-htet-myat-mixed.zip](https://github.com/eimg/mboard/releases/download/voices-v1/nara-htet-myat-mixed.zip) into its Documents folder before running the tests. Find the data container with `xcrun simctl get_app_container <simulator-UDID> com.eimg.careboard data`. The optional test verifies the archive, installs it in temporary storage and renders Burmese audio.
 
@@ -51,6 +64,6 @@ Clip names are SHA-256 hashes of the exact UTF-8 messages. Review new audio and 
 
 ## Project
 
-The SwiftUI app is in [App](App), board logic and language data in [Core](Core), and offline speech and voice management in [Speech](Speech). CareBoard originated as an [MBoard](https://github.com/eimg/mboard) prototype. It has its own app container. Preferences, calibration, personal phrases and voice installations from the prototype do not transfer automatically.
+The shared document and session types are in [BoardDocument.swift](Core/BoardDocument.swift). The SwiftUI app is in [App](App), board logic and language data in [Core](Core), and offline speech and voice management in [Speech](Speech). CareBoard originated as an [MBoard](https://github.com/eimg/mboard) prototype. It has its own app container. Preferences, calibration, personal phrases and voice installations from the prototype do not transfer automatically.
 
 [Privacy](PRIVACY.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

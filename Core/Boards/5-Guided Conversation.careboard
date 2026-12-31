@@ -1,0 +1,178 @@
+{
+  "id" : "AADE91DD-DE18-480B-A44B-7E8A20974BF5",
+  "name" : "Guided Conversation",
+  "pages" : [
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Yes",
+          "id" : "3772923E-38E0-43E4-9C1D-7714E3717324",
+          "label" : "ဟုတ်တယ်",
+          "message" : "",
+          "symbol" : "checkmark.circle.fill"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "No",
+          "destination" : "006EC080-9991-4853-90C0-D4EA6F7AFDA6",
+          "id" : "4A6B31A3-A4E8-450D-9FE0-EAA91E0674B2",
+          "label" : "မဟုတ်ဘူး",
+          "message" : "",
+          "symbol" : "xmark.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m not sure",
+          "id" : "16CBB1B0-E1C4-4D18-B676-378AF88123EF",
+          "label" : "မသေချာဘူး",
+          "message" : "",
+          "symbol" : "questionmark.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Stop",
+          "id" : "0C3A735E-0E0F-4F1C-B941-BB829FEFC6F4",
+          "label" : "ရပ်ပါ",
+          "message" : "",
+          "symbol" : "stop.circle.fill"
+        }
+      ],
+      "id" : "A070D94F-459C-4F47-97D6-F7F3B5E79F11",
+      "picturesOnly" : false,
+      "prompt" : "အဆင်ပြေလား။",
+      "title" : "Check in"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "I’m in pain",
+          "id" : "637AA4F3-CC68-4492-8593-C06CF01E44EA",
+          "label" : "နာတယ်",
+          "message" : "",
+          "symbol" : "bolt.heart.fill"
+        },
+        {
+          "action" : "link",
+          "caption" : "Position & comfort",
+          "destination" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
+          "id" : "14621DF6-2D24-4019-8540-BF65E9835907",
+          "label" : "နေရာပြောင်းရန်",
+          "message" : "",
+          "symbol" : "bed.double.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Call my family",
+          "id" : "0489C35E-F49B-4357-A93A-C6F6F80537A0",
+          "label" : "မိသားစုကို ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "person.2.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to rest",
+          "id" : "F1F53FA2-6D1B-41D5-8287-A486343623C8",
+          "label" : "အနားယူချင်တယ်",
+          "message" : "",
+          "symbol" : "moon.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "That’s not what I meant",
+          "id" : "ECB00A1C-D4A1-4EE5-A5A5-80A9BFE5666A",
+          "label" : "အဲဒီလို မဟုတ်ဘူး",
+          "message" : "",
+          "symbol" : "xmark.bubble.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Help me",
+          "id" : "CF93BF76-C379-4130-9EA1-9DD21B6D9D5B",
+          "label" : "ကူညီပါ",
+          "message" : "",
+          "symbol" : "hand.raised.fill"
+        }
+      ],
+      "id" : "006EC080-9991-4853-90C0-D4EA6F7AFDA6",
+      "picturesOnly" : false,
+      "prompt" : "ဘာလိုအပ်ပါသလဲ။",
+      "title" : "Needs"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Turn me onto my left side",
+          "id" : "F9D949B5-5F8B-45FE-9AAB-FBC1F9585E29",
+          "label" : "ဘယ်ဘက် စောင်းချင်တယ်",
+          "message" : "",
+          "symbol" : "arrow.left.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn me onto my right side",
+          "id" : "1712BFB4-F3EB-4685-AC4B-420870CC5CA2",
+          "label" : "ညာဘက် စောင်းချင်တယ်",
+          "message" : "",
+          "symbol" : "arrow.right.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to sit up",
+          "id" : "6B91DF82-F484-4DAE-9CF4-D2DEFB10EE27",
+          "label" : "ထိုင်ချင်တယ်",
+          "message" : "",
+          "symbol" : "chair.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to lie down",
+          "id" : "71201EF5-D95A-4DE2-91AE-9F5CDF703BC8",
+          "label" : "လှဲချင်တယ်",
+          "message" : "",
+          "symbol" : "bed.double.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Adjust my pillow",
+          "id" : "A72D6CAA-621F-42E3-BBB0-855C26C99EE7",
+          "label" : "ခေါင်းအုံး ပြင်ပေးပါ",
+          "message" : "",
+          "symbol" : "rectangle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Cover me with a blanket",
+          "id" : "AE0E0BEF-2AF5-4195-A05A-92866B68DCC8",
+          "label" : "စောင်ခြုံပေးပါ",
+          "message" : "",
+          "symbol" : "square.stack.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn off the light",
+          "id" : "BEE73B3E-5043-4C88-B7B6-01BBF0411337",
+          "label" : "မီးပိတ်ပေးပါ",
+          "message" : "",
+          "symbol" : "lightbulb.slash.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn on the light",
+          "id" : "A8F6AE27-F251-4FE4-847B-6BB0DFECC0AD",
+          "label" : "မီးဖွင့်ပေးပါ",
+          "message" : "",
+          "symbol" : "lightbulb.fill"
+        }
+      ],
+      "id" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
+      "picturesOnly" : false,
+      "prompt" : "နေရာပြောင်းရန်",
+      "title" : "Position"
+    }
+  ],
+  "symbol" : "bubble.left.and.bubble.right.fill",
+  "version" : 1
+}

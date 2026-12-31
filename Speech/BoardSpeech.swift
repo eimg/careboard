@@ -10,9 +10,17 @@ import Combine
     var playingClip: Bool { clip != nil }
 
     func playFile(_ url: URL) {
+        playClip { try AVAudioPlayer(contentsOf: url) }
+    }
+
+    func playRecording(_ bytes: Data) {
+        playClip { try AVAudioPlayer(data: bytes) }
+    }
+
+    private func playClip(_ load: () throws -> AVAudioPlayer) {
         leaveSource()
         do {
-            let player = try AVAudioPlayer(contentsOf: url)
+            let player = try load()
             player.delegate = self
             clip = player
             let audio = AVAudioSession.sharedInstance()

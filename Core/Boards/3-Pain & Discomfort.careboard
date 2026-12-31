@@ -1,0 +1,360 @@
+{
+  "id" : "6BE65CF9-764F-486A-8AEF-3B43F61D8349",
+  "name" : "Pain & Discomfort",
+  "pages" : [
+    {
+      "choices" : [
+        {
+          "action" : "messageAndLink",
+          "caption" : "My head hurts",
+          "destination" : "BBDF0077-982A-4469-9529-B399228E06C1",
+          "id" : "AE74B97E-DCE0-45E2-977A-C4782CEA77E2",
+          "label" : "ခေါင်းနာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My chest hurts",
+          "destination" : "ECD3E9A9-3661-416F-B4BB-E3881DE61EF4",
+          "id" : "58CC1CF1-0A67-4D08-9D68-38E8781A5F3E",
+          "label" : "ရင်ဘတ်နာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My stomach hurts",
+          "destination" : "059FF439-26B4-418A-AF17-8E3C3B5AF1E4",
+          "id" : "4F1516EA-A225-4914-9006-54E6B0F15CE6",
+          "label" : "ဗိုက်နာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My back hurts",
+          "destination" : "E971EA3C-F9BC-4450-9045-89221D7903BE",
+          "id" : "D606984F-FEAF-416C-801D-6476A8B5DD51",
+          "label" : "ကျောနာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My throat hurts",
+          "destination" : "A4D938DD-8BA3-4423-922E-B8F3EB500605",
+          "id" : "545D309E-9CD4-4A6A-B1DB-3AC2A986BC51",
+          "label" : "လည်ချောင်းနာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My lower back hurts",
+          "destination" : "9330CFE8-32D6-45E5-A3FA-3B3D3D30AC64",
+          "id" : "94472373-6BCB-4167-991C-8918ABCF4C73",
+          "label" : "ခါးနာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My hand hurts",
+          "destination" : "7C9B5E0B-1B6B-48DA-9799-5A31D6C65E0D",
+          "id" : "CA119C2D-0234-432E-8B25-95996A2421AB",
+          "label" : "လက်နာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "messageAndLink",
+          "caption" : "My foot hurts",
+          "destination" : "5EF88435-FA5B-4D5E-948B-9501732A9971",
+          "id" : "4B11BB9F-463E-41F0-B478-64FD79E02508",
+          "label" : "ခြေထောက်နာတယ်",
+          "message" : "",
+          "symbol" : "figure.stand"
+        },
+        {
+          "action" : "message",
+          "caption" : "It hurts a lot",
+          "id" : "AFA03DE4-5E9B-478F-ADC7-7F654F310E1D",
+          "label" : "အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "bolt.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m not sure",
+          "id" : "5E8560C1-85F8-48D6-98A7-3891BC6D9902",
+          "label" : "မသေချာဘူး",
+          "message" : "",
+          "symbol" : "questionmark.circle.fill"
+        }
+      ],
+      "id" : "8C1A5B61-E6B9-4FB3-B178-981489FC9B39",
+      "picturesOnly" : false,
+      "prompt" : "နာတဲ့နေရာ",
+      "title" : "Location"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my head",
+          "id" : "569F4232-6A68-44B4-A0AD-69C28C4C6A03",
+          "label" : "ခေါင်း နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my head",
+          "id" : "C3F23D5C-3CE5-4F02-9BD4-74669DC661D0",
+          "label" : "ခေါင်း အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my head",
+          "id" : "AEEA137B-3723-43C4-8CA3-DF098DAC76B2",
+          "label" : "ခေါင်း အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "BBDF0077-982A-4469-9529-B399228E06C1",
+      "picturesOnly" : false,
+      "prompt" : "ခေါင်း ဘယ်လောက်နာလဲ",
+      "title" : "head"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my chest",
+          "id" : "6DDD6F30-623F-410B-953E-18E791DFAD10",
+          "label" : "ရင်ဘတ် နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my chest",
+          "id" : "B88F0564-B970-4B14-9F1F-46A5DD2D8F0C",
+          "label" : "ရင်ဘတ် အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my chest",
+          "id" : "B16F8E98-9F1C-4BAD-9C78-4E98CD9DA7A1",
+          "label" : "ရင်ဘတ် အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "ECD3E9A9-3661-416F-B4BB-E3881DE61EF4",
+      "picturesOnly" : false,
+      "prompt" : "ရင်ဘတ် ဘယ်လောက်နာလဲ",
+      "title" : "chest"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my stomach",
+          "id" : "C30D917A-DA8D-4DEA-8B21-B29291F6E7EE",
+          "label" : "ဗိုက် နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my stomach",
+          "id" : "69F7E04A-0B13-4FF7-931F-CA75572D27DC",
+          "label" : "ဗိုက် အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my stomach",
+          "id" : "AA705EE6-978F-4422-8905-BBB079458BD6",
+          "label" : "ဗိုက် အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "059FF439-26B4-418A-AF17-8E3C3B5AF1E4",
+      "picturesOnly" : false,
+      "prompt" : "ဗိုက် ဘယ်လောက်နာလဲ",
+      "title" : "stomach"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my back",
+          "id" : "ECFE72CA-BF68-4472-9919-C0507C01C0DA",
+          "label" : "ကျော နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my back",
+          "id" : "EA6FEE8A-121D-4461-818B-A9344C071B43",
+          "label" : "ကျော အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my back",
+          "id" : "3AC1528F-2A09-4581-9A80-5A955643FCA2",
+          "label" : "ကျော အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "E971EA3C-F9BC-4450-9045-89221D7903BE",
+      "picturesOnly" : false,
+      "prompt" : "ကျော ဘယ်လောက်နာလဲ",
+      "title" : "back"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my throat",
+          "id" : "283EBC7D-CB84-4126-B57D-1147392D491E",
+          "label" : "လည်ချောင်း နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my throat",
+          "id" : "9F9FAFA8-8164-4F56-81F0-A325DE05657C",
+          "label" : "လည်ချောင်း အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my throat",
+          "id" : "B7E74A77-DEFE-48B9-B076-42C6CC129E82",
+          "label" : "လည်ချောင်း အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "A4D938DD-8BA3-4423-922E-B8F3EB500605",
+      "picturesOnly" : false,
+      "prompt" : "လည်ချောင်း ဘယ်လောက်နာလဲ",
+      "title" : "throat"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my lower back",
+          "id" : "EA95E139-6373-4826-BB06-F2B08194E6A2",
+          "label" : "ခါး နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my lower back",
+          "id" : "6971438D-1AD9-4708-BA73-9738263F484B",
+          "label" : "ခါး အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my lower back",
+          "id" : "B796836D-95DD-49C9-98A3-2524FC1EBABC",
+          "label" : "ခါး အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "9330CFE8-32D6-45E5-A3FA-3B3D3D30AC64",
+      "picturesOnly" : false,
+      "prompt" : "ခါး ဘယ်လောက်နာလဲ",
+      "title" : "lower back"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my hand",
+          "id" : "DA0E5DE0-DA18-42C4-832D-42ED9A2E29CC",
+          "label" : "လက် နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my hand",
+          "id" : "8B24C92F-2AB3-4EF6-A4E6-ECE827A4E4C0",
+          "label" : "လက် အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my hand",
+          "id" : "01C1B1B8-5927-4CDC-9F6E-00CDE2ED19BC",
+          "label" : "လက် အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "7C9B5E0B-1B6B-48DA-9799-5A31D6C65E0D",
+      "picturesOnly" : false,
+      "prompt" : "လက် ဘယ်လောက်နာလဲ",
+      "title" : "hand"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Mild pain in my foot",
+          "id" : "44960392-5031-462E-BFE0-A2B24D5351D3",
+          "label" : "ခြေထောက် နည်းနည်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Moderate pain in my foot",
+          "id" : "8F446F3B-3F56-4857-9A3A-009B4D58D36B",
+          "label" : "ခြေထောက် အသင့်အတင့်နာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Severe pain in my foot",
+          "id" : "AA094AA1-79C2-4785-B7D2-CBF523D7A6C1",
+          "label" : "ခြေထောက် အရမ်းနာတယ်",
+          "message" : "",
+          "symbol" : "circle.fill"
+        }
+      ],
+      "id" : "5EF88435-FA5B-4D5E-948B-9501732A9971",
+      "picturesOnly" : false,
+      "prompt" : "ခြေထောက် ဘယ်လောက်နာလဲ",
+      "title" : "foot"
+    }
+  ],
+  "symbol" : "bolt.heart.fill",
+  "version" : 1
+}

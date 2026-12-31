@@ -321,16 +321,15 @@ struct SayGaze {
     }
 }
 
-/// Shared communication actions are paginated only for gaze. Navigation
-/// occupies the last target, so a page change never shifts Next onto speech.
 struct SayEyeItem: Equatable {
     enum Command: Equatable {
-        case select(SayChoice.Action), board(SayPage), boards, resume, replay, mute, captions, touch
-        case next, previous, confirm(SayChoice.Action), cancel
+        case act(BoardSession.Action), mute, touch, next, previous
     }
     let title: String
     let icon: String
     let command: Command
+    var choice: BoardChoice?
+    var picturesOnly = false
 
     init(_ title: String, _ icon: String, _ command: Command) {
         self.title = title
@@ -338,147 +337,78 @@ struct SayEyeItem: Equatable {
         self.command = command
     }
 
-    init(_ choice: SayChoice) {
-        self.init(choice.title, choice.icon, .select(choice.action))
+    init(_ choice: BoardChoice, picturesOnly: Bool) {
+        self.init(choice.label, choice.symbol, .act(.choose(choice.id)))
+        self.choice = choice
+        self.picturesOnly = picturesOnly
     }
 }
 
+/// Navigation keeps its own slots, so advancing never puts a message under Next.
 struct SayEyeDeck {
     let title: String
     let text: String
     let items: [SayEyeItem]
-    let depth: Int
-    private var back: SayEyeItem?
-    private var launcher = false
-    private static let previous = SayEyeItem("နောက်သို့", "arrow.backward", .previous)
-    private static let menu = SayEyeItem("CareBoard", "square.grid.2x2.fill", .boards)
+    let path: [Int]
+    let reviewing: Bool
+    private static let back = SayEyeItem("နောက်သို့", "arrow.backward", .act(.back))
+    private static let home = SayEyeItem("အစသို့", "house.fill", .act(.home))
 
-    init(session: SaySession, personal: [String], boards: Bool, pending: SayChoice.Action?, speak: Bool, captions: Bool = false) {
-        depth = session.path.count
-        if let pending {
-            title = "Confirm"
-            if case .say(let message) = pending { text = message }
-            else { text = "စာအားလုံး ရှင်းမလား" }
-            items = [.init("မလုပ်တော့ဘူး", "xmark.circle.fill", .cancel),
-                     .init("အတည်ပြုမယ်", "checkmark.circle.fill", .confirm(pending))]
-            return
+    init(session: BoardSession, captions: Bool) {
+        path = session.path
+        reviewing = session.pending != nil
+        let page = session.page
+        let selection = session.pending ?? session.delivered
+        let caption = captions ? selection?.caption ?? "" : ""
+        let output = [selection?.output ?? "", caption].filter { !$0.isEmpty }.joined(separator: " · ")
+        if reviewing {
+            title = "Confirm?"
+            text = output
+            items = [.init("မလုပ်တော့ဘူး", "xmark.circle.fill", .act(.cancel)),
+                     .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
+        } else {
+            title = page.prompt.isEmpty ? session.board.name : page.prompt
+            text = output
+            items = page.choices.map { SayEyeItem($0, picturesOnly: page.picturesOnly) }
         }
-        if boards {
-            launcher = true
-            title = "CareBoard"
-            text = "ဘယ်လိုပြောချင်ပါသလဲ"
-            var links: [SayEyeItem] = [
-                .init("Yes / No", "checkmark.bubble.fill", .board(.answers)),
-                .init("Quick Talk", "square.grid.2x2.fill", .board(.home)),
-                .init("Free Talk", "text.cursor", .board(.write))
-            ]
-            if !personal.isEmpty {
-                links.append(.init(SayPage.personal.title, "star.fill", .board(.personal)))
-            }
-            links += [.init(SayPage.clarify.title, "bubble.left.and.bubble.right.fill", .board(.clarify)),
-                      .init("နောက်သို့", "arrow.backward", .resume),
-                      .init(speak ? "Mute" : "Unmute", speak ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute),
-                      .init(captions ? "Hide captions" : "Show captions", "captions.bubble.fill", .captions),
-                      .init("Touch", "hand.tap.fill", .touch)]
-            items = links
-            return
-        }
-
-        let replay = SayEyeItem("ထပ်ပြောမယ်", "speaker.wave.2.fill", .replay)
-        let resume = SayEyeItem("နောက်သို့", "arrow.backward", .select(.backToChoices))
-        if let message = session.message, session.page != .answers {
-            title = "Message"
-            text = message
-            items = [session.followUp.map(SayEyeItem.init), replay, resume, Self.menu].compactMap { $0 }
-            return
-        }
-        title = session.page == .answers && session.message != nil
-            ? "Last answer · \(session.answerNumber)" : session.page.title
-        text = session.message ?? (session.writing ? session.draft : "")
-        var list = session.page.choices(draft: session.draft, personal: personal).map(SayEyeItem.init)
-        if session.page == .write, !session.draft.isEmpty {
-            // Put the first continuations within one selection. Keep Speak
-            // on the first page for complete sentences, Undo near the front.
-            if !SayGrammar.suggestions(session.draft).isEmpty {
-                let edits = list.prefix(2)
-                list = Array(list.dropFirst(2))
-                list.insert(contentsOf: edits, at: min(2, list.count))
-            }
-        }
-        if session.page == .answers, session.message != nil {
-            list += [replay, .init("Clear answer", "xmark.circle", .select(.backToChoices))]
-        }
-        let root = session.path.isEmpty || (depth == 1 && [.answers, .personal, .clarify, .write].contains(session.page))
-        back = root ? Self.menu : SayEyeItem("နောက်သို့", "arrow.backward", .select(.back))
-        items = list
     }
 
     func pageCount(grid: SayGrid) -> Int {
-        if grid.rows == 3 {
-            let choices = launcher ? items.count - 1 : items.count
-            return max(1, (choices + grid.rawValue - 1) / grid.rawValue)
-        }
+        if reviewing { return 1 }
         if grid == .pair {
-            // A way out after every pair of choices, even in a long word list.
-            if back != nil { return max(1, items.count + (items.count + 1) / 2) }
-            return items.count <= 2 ? 1 : items.count
+            return items.count + (path.count > 1 ? (items.count + 1) / 2 : 0)
         }
-        // The first launcher page has three boards. Other pages have two choices.
-        if launcher { return 1 + (items.count - 2) / 2 }
-        return back == nil ? 1 : max(1, (items.count + 1) / 2)
+        return (items.count + grid.rawValue - 1) / grid.rawValue
     }
 
     func page(_ index: Int, grid: SayGrid) -> [SayEyeItem?] {
+        var cells = [SayEyeItem?](repeating: nil, count: grid.count)
+        if reviewing {
+            cells[0] = items[0]
+            cells[grid.columns - 1] = items[1]
+            return cells
+        }
         let count = pageCount(grid: grid)
         let current = index % count
         let last = current == count - 1
         let next = SayEyeItem(last ? "ပထမစာမျက်နှာ" : "နောက်ထပ်", last ? "arrow.uturn.backward" : "arrow.right", .next)
-        if grid.rows == 3 {
-            var cells = [SayEyeItem?](repeating: nil, count: grid.count)
-            if !launcher && back == nil {
-                if items.first?.command == .cancel {
-                    cells[0] = items[0]
-                    cells[grid.columns - 1] = items[1]
-                } else {
-                    for (index, item) in items.dropLast(2).enumerated() { cells[index] = item }
-                    cells[grid.rawValue] = items[items.count - 2]
-                    cells[grid.rawValue + 1] = Self.menu
-                }
-                return cells
+        if grid == .pair {
+            if path.count == 1 { cells[0] = items[current] }
+            else {
+                let position = current / 3 * 2 + current % 3
+                cells[0] = current % 3 == 2 || position >= items.count ? Self.back : items[position]
             }
-            let choices = launcher ? items.filter { $0.command != .resume } : items
+            if count > 1 { cells[1] = next }
+        } else {
             let capacity = grid.rawValue
-            for (index, item) in choices.dropFirst(current * capacity).prefix(capacity).enumerated() {
+            for (index, item) in items.dropFirst(current * capacity).prefix(capacity).enumerated() {
                 cells[index] = item
             }
-            let parent = launcher ? items.first { $0.command == .resume } : back
-            let hasHome = grid.columns >= 3 && !launcher
-            if current > 0 { cells[capacity] = Self.previous }
-            else if !hasHome || parent?.command != .boards { cells[capacity] = parent }
-            if hasHome { cells[capacity + 1] = Self.menu }
+            if current > 0 { cells[capacity] = SayEyeItem("နောက်သို့", "arrow.backward", .previous) }
+            else if path.count > 1 { cells[capacity] = Self.back }
+            if grid.columns >= 3 && path.count > 1 { cells[capacity + 1] = Self.home }
             if count > 1 { cells[grid.count - 1] = next }
-            return cells
         }
-        if grid == .pair {
-            if let back {
-                let position = current / 3 * 2 + current % 3
-                let shortcut = current % 3 == 2 || position >= items.count
-                return [shortcut ? back : items[position], count == 1 ? nil : next]
-            }
-            if count == 1 { return [items[0], items[1]] }
-            return [items[current], next]
-        }
-        if launcher && current == 0 { return [items[0], items[1], items[2], next] }
-        if !launcher && back == nil {
-            // Confirmations and messages keep their own cancel / return actions.
-            if items.count == 2 { return [items[0], items[1], nil, nil] }
-            if items.count == 3 { return [items[0], nil, items[1], items[2]] }
-            return items.map(Optional.some)
-        }
-        let start = current * 2 + (launcher ? 1 : 0)
-        let left = items.indices.contains(start) ? items[start] : nil
-        let right = items.indices.contains(start + 1) ? items[start + 1] : nil
-        return [left, right, current == 0 ? back : Self.previous,
-                count > 1 ? next : (back?.command == .boards ? nil : Self.menu)]
+        return cells
     }
 }

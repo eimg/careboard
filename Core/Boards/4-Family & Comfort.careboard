@@ -1,0 +1,169 @@
+{
+  "id" : "13E5D331-9A73-4F0E-B536-9864B5B0C05B",
+  "name" : "Family & Comfort",
+  "pages" : [
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Call my family",
+          "id" : "FA60B2D7-FBC6-4C51-86BE-43E11497EDAA",
+          "label" : "မိသားစုကို ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "phone.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Stay with me",
+          "id" : "83124435-0D0B-460A-AC6E-FE0654BEB055",
+          "label" : "အနားမှာ နေပေးပါ",
+          "message" : "",
+          "symbol" : "person.2.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to see Mom",
+          "id" : "3E69E394-F134-4735-8C72-E7F77447D051",
+          "label" : "အမေ့ကို တွေ့ချင်တယ်",
+          "message" : "",
+          "symbol" : "person.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to see Dad",
+          "id" : "B8250DFB-91E8-4E9E-B4EA-5BF9BBDE947C",
+          "label" : "အဖေ့ကို တွေ့ချင်တယ်",
+          "message" : "",
+          "symbol" : "person.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Call my son",
+          "id" : "094A9436-55A6-4B64-8000-BE86EAE5A510",
+          "label" : "သားကို ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "phone.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Call my daughter",
+          "id" : "02CE9FBA-B6CC-4EDC-B61B-5E37A572A627",
+          "label" : "သမီးကို ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "phone.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Hold my hand",
+          "id" : "A33EEF79-0961-4E44-88AE-B4406D11B6C7",
+          "label" : "လက်ကိုင်ထားပေးပါ",
+          "message" : "",
+          "symbol" : "hands.sparkles.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I love you",
+          "id" : "C0DE76C0-4680-4288-BC78-6F0E14462372",
+          "label" : "ချစ်တယ်",
+          "message" : "",
+          "symbol" : "heart.fill"
+        },
+        {
+          "action" : "link",
+          "caption" : "Feelings",
+          "destination" : "A3CCD0F6-E341-4848-8929-56D3A8C28CAB",
+          "id" : "E62D6983-8D34-4B17-9440-78037C5A7624",
+          "label" : "ခံစားချက်",
+          "message" : "",
+          "symbol" : "heart.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Thank you",
+          "id" : "15ECA897-2271-47CB-8258-CE9D8E0A49C8",
+          "label" : "ကျေးဇူးတင်ပါတယ်",
+          "message" : "",
+          "symbol" : "heart.fill"
+        }
+      ],
+      "id" : "46913324-6DAB-476D-91D9-F67A640949F0",
+      "picturesOnly" : false,
+      "prompt" : "မိသားစု",
+      "title" : "Family"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "I’m afraid",
+          "id" : "E5C2A5AA-90D6-41CF-A827-99A23ABFD999",
+          "label" : "ကြောက်တယ်",
+          "message" : "",
+          "symbol" : "exclamationmark.triangle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m worried",
+          "id" : "F24F70E5-B111-4F89-B45A-EE2862066046",
+          "label" : "စိုးရိမ်တယ်",
+          "message" : "",
+          "symbol" : "cloud.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m sad",
+          "id" : "2002FB4C-1B4A-4093-A5FC-D4D293B7EA6F",
+          "label" : "စိတ်မကောင်းဘူး",
+          "message" : "",
+          "symbol" : "cloud.rain.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m OK",
+          "id" : "9C1FA825-BF16-4385-9FB9-F611044C0C34",
+          "label" : "အဆင်ပြေတယ်",
+          "message" : "",
+          "symbol" : "hand.thumbsup.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to sleep",
+          "id" : "F115C7DC-0B5D-44B3-AFCE-A7463815BF0D",
+          "label" : "အိပ်ချင်တယ်",
+          "message" : "",
+          "symbol" : "moon.zzz.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I feel winded",
+          "id" : "7F9636CA-D987-41F6-BFC6-2CE99390F97F",
+          "label" : "မောတယ်",
+          "message" : "",
+          "symbol" : "wind"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m dizzy",
+          "id" : "C45181F4-9828-40F6-9A43-D4311045CD19",
+          "label" : "မူးတယ်",
+          "message" : "",
+          "symbol" : "tornado"
+        },
+        {
+          "action" : "message",
+          "caption" : "I don’t want to be alone",
+          "id" : "9503C352-1EB7-4F80-8811-F81A9B3A341D",
+          "label" : "တစ်ယောက်တည်း မနေချင်ဘူး",
+          "message" : "",
+          "symbol" : "person.2.fill"
+        }
+      ],
+      "id" : "A3CCD0F6-E341-4848-8929-56D3A8C28CAB",
+      "picturesOnly" : false,
+      "prompt" : "ခံစားချက်",
+      "title" : "Feelings"
+    }
+  ],
+  "symbol" : "heart.fill",
+  "version" : 1
+}

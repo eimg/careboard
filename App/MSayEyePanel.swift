@@ -413,9 +413,7 @@ struct MSayEyePanel: View {
     let onCommand: (SayEyeItem.Command) -> Void
     @State private var page = 0
     @State private var parents = [Int: Int]()
-    @State private var messagePage = 0
     @State private var pendingPage = 0
-    @State private var boardPage = 0
     @StateObject private var tracker = SayEyeTracker()
     @EnvironmentObject private var recent: SayRecentCalibration
     @AppStorage("msay.eye.method") private var method = SayGaze.Method.blink
@@ -430,7 +428,7 @@ struct MSayEyePanel: View {
     @AppStorage(SayPreference.captions) private var captions = false
     private var visible: [SayEyeItem?] {
         if tracker.phase == .practice {
-            return (0..<grid.count).map { SayEyeItem(String($0 + 1), "circle", .cancel) }
+            return (0..<grid.count).map { SayEyeItem(String($0 + 1), "circle", .act(.cancel)) }
         }
         return deck.page(page, grid: grid)
     }
@@ -438,8 +436,8 @@ struct MSayEyePanel: View {
     private var layoutHint: String {
         switch grid {
         case .pair: return "Choose on the left, advance on the right. Back appears after every two choices."
-        case .classic, .compact: return "Look lower left to go back or switch boards. Look lower right for more choices."
-        case .standard, .extended: return "Use the bottom row for Back, CareBoard and more choices. Larger screens work best."
+        case .classic, .compact: return "Look lower left to go back. Look lower right for more choices."
+        case .standard, .extended: return "Use the bottom row for Back, Home and more choices. Larger screens work best."
         }
     }
 
@@ -455,23 +453,12 @@ struct MSayEyePanel: View {
         case .previous:
             page = max(0, current - 1)
             return
-        case .select(.open):
-            parents[deck.depth + 1] = current
-        case .select(.back):
-            page = parents.removeValue(forKey: deck.depth) ?? 0
-        case .select(.say), .select(.clear):
+        case .act(.choose):
             pendingPage = current
-            messagePage = current
-        case .cancel: page = pendingPage
-        case .select(.backToChoices): page = messagePage
-        case .boards: boardPage = current
-        case .resume: page = boardPage
-        case .board:
-            parents.removeAll()
-            messagePage = 0
+            page = current
+        case .act(.cancel), .act(.confirm): page = pendingPage
         case .touch: tracker.stop()
-        case .mute, .captions, .replay: page = current
-        default: break
+        default: page = current
         }
         onCommand(item.command)
     }
@@ -504,11 +491,20 @@ struct MSayEyePanel: View {
             default: active
             }
         }
+        .onChange(of: deck.path) { [old = deck.path] path in
+            if path.count > old.count {
+                parents[path.count] = pendingPage
+                page = 0
+            } else {
+                page = parents[path.count + 1] ?? 0
+                parents = parents.filter { $0.key <= path.count }
+            }
+        }
         .onChange(of: tracker.sequence) { value in
             if value > 0, let index = tracker.answer { select(index) }
         }
         .onChange(of: tracker.tracked) { tracked in
-            if !tracked { onCommand(.cancel) }
+            if !tracked && deck.reviewing { page = pendingPage; onCommand(.act(.cancel)) }
         }
         .onChange(of: tracker.phase) { phase in
             if phase == .setup { page = 0; onStop() }
@@ -532,7 +528,7 @@ struct MSayEyePanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 let resume = recent.available(grid: grid) != nil
-                Label(resume ? "Ready to resume" : "Control any board", systemImage: "eye.fill")
+                Label(resume ? "Ready to resume" : "Set up Eye Control", systemImage: "eye.fill")
                     .font(.title2.bold()).foregroundStyle(Color.sayInk)
                 Text(resume
                      ? "Resume without dots in the same position. Recalibrate if the device moved or someone else is using it."
@@ -588,7 +584,7 @@ struct MSayEyePanel: View {
                 control("Practice silently", icon: "scope") { begin(true) }
                     .disabled(tracker.waiting)
                     .accessibilityIdentifier("msay-eye-practice")
-                Text("Practice is optional. The screen stays awake during tracking. Resting pauses selection. The camera stops after five minutes without a face. Forget calibration clears all saved layouts. Help cannot call staff.")
+                Text("Eye Control is experimental. Check for unintended selections. Practice is optional. The screen stays awake during tracking. Resting pauses selection. The camera stops after five minutes without a face. Forget calibration clears all saved layouts. Help cannot call staff.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button("Use touch instead") {
                     tracker.stop()
@@ -656,13 +652,11 @@ struct MSayEyePanel: View {
                     }
                 }
                 HStack {
-                    if tracker.phase == .talking && grid.columns == 2 {
-                        control("CareBoard", icon: "square.grid.2x2.fill") {
-                            tracker.resetFocus()
-                            boardPage = page
-                            page = 0
-                            onCommand(.boards)
-                        }.accessibilityIdentifier("msay-eye-boards")
+                    if tracker.phase == .talking {
+                        control("Touch", icon: "hand.tap.fill") {
+                            tracker.stop()
+                            onCommand(.touch)
+                        }
                     }
                     control("Stop camera", icon: "video.slash.fill") { tracker.stop() }
                         .accessibilityIdentifier("msay-eye-stop")
@@ -742,26 +736,25 @@ struct MSayEyePanel: View {
         case "hand.raised.fill": .orange
         default: .sayInk
         }
-        let navigation = item.command == .next || item.command == .boards || item.icon == "arrow.backward"
+        let navigation = item.command == .next || item.command == .previous || item.icon == "arrow.backward"
         return GeometryReader { proxy in
             let compact = proxy.size.width < 150 || proxy.size.height < 155
             let symbol: CGFloat = compact ? 24 : (grid == .pair ? 42 : 33)
             ScrollView {
                 Button { select(index) } label: {
                     VStack(spacing: compact ? 4 : 8) {
-                        if item.icon == "figure.stand",
-                           let site = SaySite.allCases.first(where: { $0.message == item.title }) {
-                            SayBodyMark(site: site).frame(width: symbol, height: symbol * 1.5)
+                        if let choice = item.choice {
+                            ChoiceLabel(choice: choice, picturesOnly: item.picturesOnly, captions: captions,
+                                        symbolSize: symbol, compact: compact)
                         } else {
                             Image(systemName: goal ? "star.fill" : item.icon)
                                 .font(.system(size: symbol, weight: .medium))
                                 .foregroundStyle(goal ? Color.orange : ink)
-                        }
-                        Text(item.title).font(compact ? .subheadline.bold() : .title3.bold())
-                            .burmeseLineSpacing(relativeTo: compact ? .subheadline : .title3)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if captions, let gloss = SayCaption.english[item.title] {
-                            Text(gloss).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                            Text(item.title).font(compact ? .subheadline.bold() : .title3.bold())
+                                .burmeseLineSpacing().fixedSize(horizontal: false, vertical: true)
+                            if captions, let gloss = SayCaption.english[item.title] {
+                                Text(gloss).font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .multilineTextAlignment(.center)

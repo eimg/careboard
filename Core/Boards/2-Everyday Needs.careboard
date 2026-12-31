@@ -1,0 +1,315 @@
+{
+  "id" : "03800FDA-DB16-47AF-8832-ECD808AEC94A",
+  "name" : "Everyday Needs",
+  "pages" : [
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Help me",
+          "id" : "8FEE7B9E-98D7-41C9-AC7B-D406376DABFE",
+          "label" : "ကူညီပါ",
+          "message" : "",
+          "symbol" : "hand.raised.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m in pain",
+          "id" : "37BD72C7-E462-43F9-8BD2-EA513863419C",
+          "label" : "နာတယ်",
+          "message" : "",
+          "symbol" : "bolt.heart.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "It’s hard to breathe",
+          "id" : "3F023081-A218-4FCA-BA0D-96D06850BE35",
+          "label" : "အသက်ရှူရခက်တယ်",
+          "message" : "",
+          "symbol" : "lungs.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m thirsty",
+          "id" : "377D51C3-0547-4052-900C-B5125CAD351A",
+          "label" : "ရေဆာတယ်",
+          "message" : "",
+          "symbol" : "drop.fill"
+        },
+        {
+          "action" : "link",
+          "caption" : "Position & comfort",
+          "destination" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
+          "id" : "4B6C47E5-D216-42BF-B20B-3D637E884E7E",
+          "label" : "နေရာပြောင်းရန်",
+          "message" : "",
+          "symbol" : "bed.double.fill"
+        },
+        {
+          "action" : "link",
+          "caption" : "More",
+          "destination" : "45FAA200-3547-472F-9D2D-670E5A63C734",
+          "id" : "32BC88DC-F8DA-4899-9A85-D18FD0C5647B",
+          "label" : "အခြား",
+          "message" : "",
+          "symbol" : "square.grid.2x2.fill"
+        }
+      ],
+      "id" : "7081E717-9539-4387-9B0C-00457C08B3CF",
+      "picturesOnly" : false,
+      "prompt" : "ဘာလိုအပ်ပါသလဲ။",
+      "title" : "Home"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "Turn me onto my left side",
+          "id" : "F9D949B5-5F8B-45FE-9AAB-FBC1F9585E29",
+          "label" : "ဘယ်ဘက် စောင်းချင်တယ်",
+          "message" : "",
+          "symbol" : "arrow.left.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn me onto my right side",
+          "id" : "1712BFB4-F3EB-4685-AC4B-420870CC5CA2",
+          "label" : "ညာဘက် စောင်းချင်တယ်",
+          "message" : "",
+          "symbol" : "arrow.right.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to sit up",
+          "id" : "6B91DF82-F484-4DAE-9CF4-D2DEFB10EE27",
+          "label" : "ထိုင်ချင်တယ်",
+          "message" : "",
+          "symbol" : "chair.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to lie down",
+          "id" : "71201EF5-D95A-4DE2-91AE-9F5CDF703BC8",
+          "label" : "လှဲချင်တယ်",
+          "message" : "",
+          "symbol" : "bed.double.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Adjust my pillow",
+          "id" : "A72D6CAA-621F-42E3-BBB0-855C26C99EE7",
+          "label" : "ခေါင်းအုံး ပြင်ပေးပါ",
+          "message" : "",
+          "symbol" : "rectangle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Cover me with a blanket",
+          "id" : "AE0E0BEF-2AF5-4195-A05A-92866B68DCC8",
+          "label" : "စောင်ခြုံပေးပါ",
+          "message" : "",
+          "symbol" : "square.stack.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn off the light",
+          "id" : "BEE73B3E-5043-4C88-B7B6-01BBF0411337",
+          "label" : "မီးပိတ်ပေးပါ",
+          "message" : "",
+          "symbol" : "lightbulb.slash.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Turn on the light",
+          "id" : "A8F6AE27-F251-4FE4-847B-6BB0DFECC0AD",
+          "label" : "မီးဖွင့်ပေးပါ",
+          "message" : "",
+          "symbol" : "lightbulb.fill"
+        }
+      ],
+      "id" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
+      "picturesOnly" : false,
+      "prompt" : "နေရာပြောင်းရန်",
+      "title" : "Position"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "I’m thirsty",
+          "id" : "E5C07639-41C9-4FFF-8289-6F5DBE034D02",
+          "label" : "ရေဆာတယ်",
+          "message" : "",
+          "symbol" : "drop.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "My mouth is dry",
+          "id" : "401D7D5C-9FB4-4453-9710-8EDC7B1FB188",
+          "label" : "ပါးစပ်ခြောက်တယ်",
+          "message" : "",
+          "symbol" : "mouth.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I need the toilet",
+          "id" : "D6E78A11-36C3-46DD-B22F-A5030ADB4900",
+          "label" : "အိမ်သာသွားချင်တယ်",
+          "message" : "",
+          "symbol" : "toilet.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I feel like vomiting",
+          "id" : "DD74EFCC-BD84-46D1-BC10-0BB2F96CA04C",
+          "label" : "အန်ချင်တယ်",
+          "message" : "",
+          "symbol" : "face.dashed"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m cold",
+          "id" : "7004D07E-9CC9-4EE8-8ECA-B10D9A8BA435",
+          "label" : "ချမ်းတယ်",
+          "message" : "",
+          "symbol" : "snowflake"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m hot",
+          "id" : "17F61420-02F7-45FD-83BA-F34C409F0AD8",
+          "label" : "ပူတယ်",
+          "message" : "",
+          "symbol" : "sun.max.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Please get a nurse",
+          "id" : "08DE6C99-3F41-435F-9172-ACF664B794D6",
+          "label" : "သူနာပြု ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "person.crop.circle.badge.plus"
+        },
+        {
+          "action" : "message",
+          "caption" : "Please get a doctor",
+          "id" : "E0879B07-E793-49CA-A996-3704C2D395D6",
+          "label" : "ဆရာဝန် ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "stethoscope"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m hungry",
+          "id" : "5CAE93C2-EBD3-4546-932B-2E8C63930656",
+          "label" : "ဗိုက်ဆာတယ်",
+          "message" : "",
+          "symbol" : "fork.knife"
+        },
+        {
+          "action" : "link",
+          "caption" : "Communication",
+          "destination" : "3683668D-EB38-43BD-A936-DD76FDEC8FF8",
+          "id" : "ADAA1DEB-8538-40D5-91FF-F4697DF48B04",
+          "label" : "ပြောဆိုဆက်သွယ်ရန်",
+          "message" : "",
+          "symbol" : "bubble.left.and.bubble.right.fill"
+        }
+      ],
+      "id" : "45FAA200-3547-472F-9D2D-670E5A63C734",
+      "picturesOnly" : false,
+      "prompt" : "လိုအပ်တာများ",
+      "title" : "More"
+    },
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "I can’t hear",
+          "id" : "128032F8-5554-4287-BFCB-4E31F9A40FB2",
+          "label" : "မကြားရဘူး",
+          "message" : "",
+          "symbol" : "ear.trianglebadge.exclamationmark"
+        },
+        {
+          "action" : "message",
+          "caption" : "I can’t see",
+          "id" : "99D50197-296A-441C-B492-4371444DFD44",
+          "label" : "မမြင်ရဘူး",
+          "message" : "",
+          "symbol" : "eye.slash.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Speak slowly",
+          "id" : "49A5A2D0-B59C-438F-BE28-D5440E490AAE",
+          "label" : "ဖြည်းဖြည်းပြောပါ",
+          "message" : "",
+          "symbol" : "tortoise.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Please write it down",
+          "id" : "0A2E445C-68DB-4766-831A-460AC475ED76",
+          "label" : "စာရေးပြပါ",
+          "message" : "",
+          "symbol" : "square.and.pencil"
+        },
+        {
+          "action" : "message",
+          "caption" : "Help me put on my glasses",
+          "id" : "CA5DFFFE-E861-465D-8AFD-CDF2BDF0386A",
+          "label" : "မျက်မှန် တပ်ပေးပါ",
+          "message" : "",
+          "symbol" : "eyeglasses"
+        },
+        {
+          "action" : "message",
+          "caption" : "What’s happening?",
+          "id" : "40A75142-12AA-4138-85A7-5AA5FE6B6899",
+          "label" : "ဘာဖြစ်နေလဲ",
+          "message" : "",
+          "symbol" : "questionmark.bubble.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I pressed the wrong button",
+          "id" : "BD6BCFE2-68DD-419D-8894-CB78B1473A60",
+          "label" : "မှားနှိပ်မိတယ်",
+          "message" : "",
+          "symbol" : "arrow.uturn.backward.circle.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to rest",
+          "id" : "520E4E60-B7AC-4091-8089-53FA176E2807",
+          "label" : "အနားယူချင်တယ်",
+          "message" : "",
+          "symbol" : "moon.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Please wait",
+          "id" : "6600BF0A-62E5-4F3A-B06F-6327B4B61395",
+          "label" : "ခဏစောင့်ပါ",
+          "message" : "",
+          "symbol" : "clock.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Please repeat",
+          "id" : "0F96A7D7-ED48-43F7-86FA-8390C0FC8255",
+          "label" : "ပြန်ပြောပေးပါ",
+          "message" : "",
+          "symbol" : "arrow.counterclockwise"
+        }
+      ],
+      "id" : "3683668D-EB38-43BD-A936-DD76FDEC8FF8",
+      "picturesOnly" : false,
+      "prompt" : "",
+      "title" : "Communication"
+    }
+  ],
+  "symbol" : "sun.max.fill",
+  "version" : 1
+}

@@ -1,4 +1,6 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#endif
 import XCTest
 #if SWIFT_PACKAGE
 @testable import CareBoardCore
@@ -293,47 +295,158 @@ final class MSayTests: XCTestCase {
         }
     }
 
-    func testEyePagesReachSameChoicesIncludingSpellingAndConfirmClear() throws {
-        for grid in SayGrid.allCases {
-            var session = SaySession()
-            let personal = ["စမ်းသပ်"]
-            for page in [SayPage.answers, .home, .pain, .personal, .write, .topic(.drink), .letters, .group(3)] {
-                session.apply(.home)
-                if page != .home { session.apply(.open(page)) }
-                let deck = SayEyeDeck(session: session, personal: personal, boards: false, pending: nil, speak: false)
-                let pages = (0..<deck.pageCount(grid: grid)).map { deck.page($0, grid: grid) }
-                let commands = pages.flatMap { $0 }.compactMap { $0?.command }
-                let root = [SayPage.home, .answers, .personal, .write].contains(page)
-                let back: SayEyeItem.Command = root ? .boards : .select(.back)
-                XCTAssertTrue(pages.prefix(3).flatMap { $0 }.contains { $0?.command == back })
-                if grid == .classic {
-                    XCTAssertEqual(pages[0][2]?.command, back)
-                    for visible in pages.dropFirst() { XCTAssertEqual(visible[2]?.command, .previous) }
+    func testStarterFilesArePortableEditableDocuments() throws {
+        let boards = try BoardDocument.templates()
+        XCTAssertEqual(boards.count, 6)
+        XCTAssertEqual(Set(boards.map(\.id)).count, boards.count)
+        for board in boards {
+            let encoded = try board.encoded()
+            XCTAssertEqual(try JSONDecoder().decode(BoardDocument.self, from: encoded), board)
+            for choice in board.pages.flatMap(\.choices) where choice.action != .link {
+                XCTAssertTrue(SayPage.phrases.contains(choice.output), choice.output)
+            }
+        }
+    }
+
+    func testAllGazeLayoutsPreserveChoiceOrderAndNavigation() throws {
+        for board in try BoardDocument.templates() {
+            var queue = [BoardSession(board: board)]
+            var visited = Set<UUID>()
+            while let session = queue.popLast() {
+                guard visited.insert(session.page.id).inserted else { continue }
+                let deck = SayEyeDeck(session: session, captions: true)
+                for grid in SayGrid.allCases {
+                    let count = deck.pageCount(grid: grid)
+                    let pages = (0..<count).map { deck.page($0, grid: grid) }
+                    let visible = pages.flatMap { $0 }.compactMap { $0 }
+                    XCTAssertEqual(visible.compactMap(\.choice), session.page.choices)
+                    if session.path.count > 1 { XCTAssertTrue(visible.contains { $0.command == .act(.back) }) }
+                    for page in pages {
+                        XCTAssertEqual(page.count, grid.count)
+                        if count > 1 { XCTAssertEqual(page.last??.command, .next) }
+                    }
                 }
-                for choice in page.choices(draft: "", personal: personal) {
-                    XCTAssertTrue(commands.contains(.select(choice.action)), choice.title)
-                }
-                for items in pages where pages.count > 1 {
-                    XCTAssertEqual(items.last??.command, .next)
-                    XCTAssertEqual(items.count, grid.count)
+                for item in deck.items {
+                    guard case .act(let action) = item.command else { return XCTFail() }
+                    var next = session
+                    next.perform(action, confirm: false)
+                    if next.path != session.path { queue.append(next) }
                 }
             }
-            let confirm = SayEyeDeck(session: session, personal: [], boards: false, pending: .clear, speak: true)
-            XCTAssertEqual(confirm.page(0, grid: grid).compactMap { $0?.command }, [.cancel, .confirm(.clear)])
-            let menu = SayEyeDeck(session: session, personal: personal, boards: true, pending: nil, speak: true)
-            let commands = (0..<menu.pageCount(grid: grid)).flatMap { menu.page($0, grid: grid) }.compactMap { $0?.command }
-            for item in menu.items { XCTAssertTrue(commands.contains(item.command)) }
-            session.apply(.home)
-            session.apply(.open(.pain))
-            session.apply(.say(SaySite.allCases[0].message))
-            let message = SayEyeDeck(session: session, personal: [], boards: false, pending: nil, speak: true)
-            let actions = (0..<message.pageCount(grid: grid)).flatMap { message.page($0, grid: grid) }
-                .compactMap { $0?.command }
-            XCTAssertTrue(actions.contains(.select(try XCTUnwrap(session.followUp).action)))
-            XCTAssertTrue(actions.contains(.replay))
-            XCTAssertTrue(actions.contains(.select(.backToChoices)))
-            XCTAssertTrue(actions.contains(.boards))
+            XCTAssertEqual(visited.count, board.pages.count)
         }
+    }
+
+    func testConfirmCancelAndReplayDoNotNavigateUntilCommit() throws {
+        let board = try XCTUnwrap(BoardDocument.templates().first { $0.name == "Pain & Discomfort" })
+        var session = BoardSession(board: board)
+        let choice = session.page.choices[0]
+        XCTAssertEqual(session.perform(.choose(choice.id), confirm: true), .preview(choice))
+        XCTAssertEqual(session.perform(.replay, confirm: true), .preview(choice))
+        XCTAssertNil(session.delivered)
+        XCTAssertEqual(session.path, [0])
+        let deck = SayEyeDeck(session: session, captions: true)
+        for grid in SayGrid.allCases {
+            XCTAssertEqual(deck.page(0, grid: grid).compactMap { $0?.command }, [.act(.cancel), .act(.confirm)])
+        }
+        session.perform(.cancel, confirm: true)
+        XCTAssertEqual(session.perform(.confirm, confirm: true), .none)
+        XCTAssertNil(session.delivered)
+        session.perform(.choose(choice.id), confirm: true)
+        XCTAssertEqual(session.perform(.confirm, confirm: true), .speak(choice))
+        XCTAssertEqual(session.page.id, choice.destination)
+        XCTAssertEqual(session.perform(.replay, confirm: true), .speak(choice))
+        XCTAssertEqual(session.perform(.confirm, confirm: true), .none)
+        session.perform(.back, confirm: true)
+        XCTAssertEqual(session.path, [0])
+        XCTAssertNil(session.delivered)
+    }
+
+    func testRejectMalformedBoardAndAllowCycles() throws {
+        var board = BoardDocument(name: "Test")
+        XCTAssertThrowsError(try board.validate())
+        board.pages[0].choices = [BoardChoice(label: "Message")]
+        board.pages.append(BoardPage(title: "Follow up", choices: [
+            BoardChoice(label: "Again", action: .link, destination: board.pages[0].id)
+        ]))
+        XCTAssertThrowsError(try board.validate())
+        board.pages[0].choices = [BoardChoice(label: "Continue", action: .link, destination: board.pages[1].id)]
+        try board.validate()
+        var session = BoardSession(board: board)
+        for _ in 0..<100 {
+            XCTAssertEqual(session.perform(.choose(session.page.choices[0].id), confirm: true), .none)
+        }
+        XCTAssertEqual(session.path, [0])
+        board.pages[0].choices[0].destination = UUID()
+        XCTAssertThrowsError(try board.validate())
+        board.pages[0].choices[0].destination = board.pages[1].id
+        board.pages[0].choices.append(board.pages[0].choices[0])
+        XCTAssertThrowsError(try board.validate())
+        board.pages[0].choices.removeLast()
+        board.version = 99
+        XCTAssertThrowsError(try board.validate())
+    }
+
+    func testSilentLinkAndStaleSelections() throws {
+        let next = BoardPage(title: "Next", choices: [BoardChoice(label: "Short", message: "Full message")])
+        let link = BoardChoice(label: "Next", action: .link, destination: next.id)
+        let board = BoardDocument(name: "New", pages: [BoardPage(title: "Start", choices: [link]), next])
+        try board.validate()
+        var session = BoardSession(board: board)
+        XCTAssertEqual(session.perform(.choose(link.id), confirm: true), .none)
+        XCTAssertEqual(session.page, next)
+        XCTAssertNil(session.pending)
+        XCTAssertNil(session.delivered)
+        XCTAssertEqual(session.perform(.choose(link.id), confirm: false), .none)
+        let reply = next.choices[0]
+        XCTAssertEqual(session.perform(.choose(reply.id), confirm: false), .speak(reply))
+        XCTAssertEqual(session.delivered?.output, "Full message")
+        session.perform(.clear, confirm: false)
+        XCTAssertEqual(session.perform(.replay, confirm: false), .none)
+        session.perform(.home, confirm: false)
+        XCTAssertEqual(session.path, [0])
+    }
+
+    func testImportBoundsAndLongPersonalPhrases() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let phrase = String(repeating: "Long phrase ", count: 100)
+        let initial = try store.load(phrases: [phrase])
+        let saved = try store.load(phrases: [])
+        XCTAssertEqual(initial.boards, saved.boards)
+        XCTAssertEqual(saved.boards.first?.pages.first?.choices.first?.output, phrase)
+        XCTAssertThrowsError(try BoardDocument.decode(Data("{}".utf8)))
+        XCTAssertThrowsError(try BoardDocument.decode(Data(count: BoardDocument.limit + 1)))
+        var large = initial.boards[0]
+        large.pages[0].choices[0].photo = Data(count: 1_000_001)
+        XCTAssertThrowsError(try large.encoded())
+    }
+
+    func testLibraryMigrationMediaRoundTripAndDeletion() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let initial = try store.load(phrases: ["Hello", "မင်္ဂလာပါ"])
+        XCTAssertEqual(initial.boards.count, 7)
+        let personal = try XCTUnwrap(initial.boards.first { $0.name == "My phrases" })
+        XCTAssertEqual(personal.pages[0].choices.map(\.label), ["Hello", "မင်္ဂလာပါ"])
+        var copy = personal.copy(named: "Copy")
+        copy.pages[0].choices[0].recording = Data([1, 2, 3])
+        copy.pages[0].choices[0].photo = Data([7, 8])
+        try store.save(copy)
+        XCTAssertNotEqual(copy.id, personal.id)
+        let reloaded = try store.load(phrases: ["Ignored"])
+        XCTAssertEqual(reloaded.boards.first { $0.id == copy.id }, copy)
+        var bad = copy
+        bad.pages = []
+        XCTAssertThrowsError(try store.save(bad))
+        XCTAssertTrue(try store.load(phrases: []).boards.contains(copy))
+        for board in reloaded.boards { try store.delete(board) }
+        try Data("bad".utf8).write(to: directory.appendingPathComponent("invalid.careboard"))
+        let final = try store.load(phrases: ["Ignored"])
+        XCTAssertEqual(final.unreadable, 1)
+        XCTAssertTrue(final.boards.isEmpty)
     }
 
     func testFixedPhrasesHaveMatchingOfflineAudio() throws {
@@ -347,7 +460,20 @@ final class MSayTests: XCTestCase {
         XCTAssertEqual(files.count, SayPage.phrases.count)
         for phrase in SayPage.phrases {
             XCTAssertNotNil(SayCaption.english[phrase], phrase)
+            #if canImport(CryptoKit)
             let key = SHA256.hash(data: Data(phrase.utf8)).map { String(format: "%02x", $0) }.joined()
+            #else
+            let hash = Process()
+            hash.executableURL = URL(fileURLWithPath: "/usr/bin/sha256sum")
+            let input = Pipe(), output = Pipe()
+            hash.standardInput = input
+            hash.standardOutput = output
+            try hash.run()
+            try input.fileHandleForWriting.write(contentsOf: Data(phrase.utf8))
+            try input.fileHandleForWriting.close()
+            hash.waitUntilExit()
+            let key = String(decoding: output.fileHandleForReading.readDataToEndOfFile().prefix(64), as: UTF8.self)
+            #endif
             let file = folder.appendingPathComponent(key + ".m4a")
             let audio = try Data(contentsOf: file)
             XCTAssertEqual(String(decoding: audio.dropFirst(4).prefix(4), as: UTF8.self), "ftyp", phrase)

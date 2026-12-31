@@ -1,0 +1,241 @@
+import Foundation
+
+extension String {
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+struct BoardChoice: Codable, Identifiable, Equatable {
+    enum Action: String, Codable {
+        case message, link, messageAndLink
+    }
+
+    var id = UUID()
+    var label: String
+    var symbol = "bubble.left.fill"
+    var caption = ""
+    var message = ""
+    var action = Action.message
+    var destination: UUID?
+    var photo: Data?
+    var recording: Data?
+
+    var output: String { message.trimmed.isEmpty ? label : message }
+}
+
+struct BoardPage: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var title = ""
+    var prompt = ""
+    var picturesOnly = false
+    var choices: [BoardChoice] = []
+}
+
+enum BoardError: LocalizedError {
+    case version, invalid, duplicate, missingLink, unreachable, size, media
+    var errorDescription: String? {
+        switch self {
+        case .version: return "This board needs a different version of CareBoard."
+        case .invalid: return "Name the board and each page. Add at least one labeled choice to every page."
+        case .duplicate: return "This board contains duplicate page or choice identifiers."
+        case .missingLink: return "Choose a destination for each link before saving."
+        case .unreachable: return "Link every page from the start page, directly or through another page."
+        case .size: return "Board too large. Use shorter text, fewer choices or smaller photos and recordings."
+        case .media: return "A photo or recording could not be read."
+        }
+    }
+}
+
+/// The first page is the entry point. All links are scoped to this document.
+struct BoardDocument: Codable, Identifiable, Equatable {
+    static let limit = 24 * 1024 * 1024
+    var version = 1
+    var id = UUID()
+    var name: String
+    var symbol = "square.grid.2x2.fill"
+    var pages = [BoardPage(title: "Home")]
+
+    func copy(named name: String) -> Self {
+        var result = self
+        result.id = UUID()
+        result.name = name
+        return result
+    }
+
+    func validate() throws {
+        guard version == 1 else { throw BoardError.version }
+        guard !name.trimmed.isEmpty, let start = pages.first else { throw BoardError.invalid }
+        let ids = Set(pages.map(\.id))
+        guard ids.count == pages.count else { throw BoardError.duplicate }
+        guard pages.count <= 256, name.count <= 120, symbol.count <= 100 else { throw BoardError.size }
+        var choices = Set<UUID>()
+        for page in pages {
+            guard !page.title.trimmed.isEmpty, !page.choices.isEmpty else { throw BoardError.invalid }
+            guard page.title.count <= 120, page.prompt.count <= 500, page.choices.count <= 256 else { throw BoardError.size }
+            for choice in page.choices {
+                guard choices.insert(choice.id).inserted else { throw BoardError.duplicate }
+                guard !choice.label.trimmed.isEmpty else { throw BoardError.invalid }
+                guard choices.count <= 4096, choice.label.count <= 500, choice.symbol.count <= 100,
+                      choice.caption.count <= 500,
+                      (choice.photo?.count ?? 0) <= 1_000_000, (choice.recording?.count ?? 0) <= 2_000_000
+                else { throw BoardError.size }
+                if choice.action == .message {
+                    guard choice.destination == nil else { throw BoardError.missingLink }
+                } else {
+                    guard let next = choice.destination, ids.contains(next) else { throw BoardError.missingLink }
+                }
+            }
+        }
+        var reached = Set<UUID>()
+        var stack = [start.id]
+        while let id = stack.popLast() {
+            guard reached.insert(id).inserted, let page = pages.first(where: { $0.id == id }) else { continue }
+            stack += page.choices.compactMap(\.destination)
+        }
+        guard reached == ids else { throw BoardError.unreachable }
+    }
+
+    func encoded() throws -> Data {
+        try validate()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        let bytes = try encoder.encode(self)
+        guard bytes.count <= Self.limit else { throw BoardError.size }
+        return bytes
+    }
+
+    static func decode(_ bytes: Data) throws -> Self {
+        guard bytes.count <= limit else { throw BoardError.size }
+        let board = try JSONDecoder().decode(Self.self, from: bytes)
+        try board.validate()
+        return board
+    }
+
+    static func read(_ url: URL) throws -> Self {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        return try decode(handle.read(upToCount: limit + 1) ?? Data())
+    }
+
+    static func templates() throws -> [Self] {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        let files = bundle.urls(forResourcesWithExtension: "careboard", subdirectory: "Boards") ?? []
+        guard !files.isEmpty else { throw CocoaError(.fileNoSuchFile) }
+        return try files.map { $0 as URL }.sorted { $0.lastPathComponent < $1.lastPathComponent }.map(read)
+    }
+}
+
+/// Files are independent. Imports get a new local identity even if the original is still here.
+struct BoardStore {
+    let directory: URL
+
+    func save(_ board: BoardDocument) throws {
+        let bytes = try board.encoded()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try bytes.write(to: url(board.id), options: [.atomic, .completeFileProtection])
+    }
+
+    private func url(_ id: UUID) -> URL {
+        directory.appendingPathComponent(id.uuidString).appendingPathExtension("careboard")
+    }
+
+    func delete(_ board: BoardDocument) throws {
+        try FileManager.default.removeItem(at: url(board.id))
+    }
+
+    func load(phrases: [String]) throws -> (boards: [BoardDocument], unreadable: Int) {
+        let fm = FileManager.default
+        let marker = directory.appendingPathComponent("initialized")
+        if !fm.fileExists(atPath: marker.path) {
+            var initial = try BoardDocument.templates()
+            let personal = phrases.filter { !$0.trimmed.isEmpty }
+            if !personal.isEmpty {
+                var board = BoardDocument(name: "My phrases", symbol: "star.fill")
+                board.pages[0].choices = personal.map {
+                    if $0.count <= 500 { return BoardChoice(label: $0, symbol: "star.fill") }
+                    return BoardChoice(label: String($0.prefix(80)) + "…", symbol: "star.fill", message: $0)
+                }
+                initial.insert(board, at: 0)
+            }
+            for board in initial { try save(board) }
+            try JSONEncoder().encode(initial.map(\.id)).write(to: marker, options: .atomic)
+            return (initial, 0)
+        }
+        let initialIDs = (try? JSONDecoder().decode([UUID].self, from: Data(contentsOf: marker))) ?? []
+        let urls = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "careboard" }
+        var boards = [BoardDocument]()
+        for file in urls {
+            if let board = try? BoardDocument.read(file), file.lastPathComponent == url(board.id).lastPathComponent {
+                boards.append(board)
+            }
+        }
+        boards.sort {
+            let a = initialIDs.firstIndex(of: $0.id) ?? -1
+            let b = initialIDs.firstIndex(of: $1.id) ?? -1
+            return a == b ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : a < b
+        }
+        return (boards, urls.count - boards.count)
+    }
+}
+
+/// Touch and gaze send the same actions. A pending choice never navigates or delivers a message.
+struct BoardSession {
+    let board: BoardDocument
+    private(set) var path = [0]
+    private(set) var pending: BoardChoice?
+    private(set) var delivered: BoardChoice?
+    var page: BoardPage { board.pages[path.last ?? 0] }
+
+    init(board: BoardDocument) { self.board = board }
+
+    enum Action: Equatable {
+        case choose(UUID), confirm, cancel, back, home, replay, clear
+    }
+
+    enum Feedback: Equatable {
+        case none, preview(BoardChoice), speak(BoardChoice)
+    }
+
+    @discardableResult
+    mutating func perform(_ action: Action, confirm: Bool) -> Feedback {
+        switch action {
+        case .choose(let id):
+            guard pending == nil, let choice = page.choices.first(where: { $0.id == id }) else { return .none }
+            if confirm && choice.action != .link {
+                pending = choice
+                return .preview(choice)
+            }
+            return commit(choice)
+        case .confirm:
+            guard let choice = pending else { return .none }
+            pending = nil
+            return commit(choice)
+        case .cancel: pending = nil
+        case .replay:
+            if let pending { return .preview(pending) }
+            if let delivered { return .speak(delivered) }
+        case .clear: delivered = nil
+        case .back, .home:
+            pending = nil
+            delivered = nil
+            if action == .home { path = [0] }
+            else if path.count > 1 { path.removeLast() }
+        }
+        return .none
+    }
+
+    private mutating func commit(_ choice: BoardChoice) -> Feedback {
+        if let destination = choice.destination,
+           let index = board.pages.firstIndex(where: { $0.id == destination }) {
+            // Following a link back to an ancestor closes that loop.
+            if let earlier = path.firstIndex(of: index) { path = Array(path.prefix(through: earlier)) }
+            else { path.append(index) }
+        }
+        delivered = choice.action == .link ? nil : choice
+        return delivered == nil ? .none : .speak(choice)
+    }
+}

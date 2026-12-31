@@ -1,0 +1,64 @@
+{
+  "id" : "2EEEA5A0-DAD1-4E79-8095-78D6A655C51D",
+  "name" : "Picture Board",
+  "pages" : [
+    {
+      "choices" : [
+        {
+          "action" : "message",
+          "caption" : "I’m thirsty",
+          "id" : "FF1B682B-80EC-498D-AA68-5BA849C8FC46",
+          "label" : "ရေဆာတယ်",
+          "message" : "",
+          "symbol" : "drop.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m hungry",
+          "id" : "7166B427-3A21-48AD-86E4-CE6E5C36BD34",
+          "label" : "ဗိုက်ဆာတယ်",
+          "message" : "",
+          "symbol" : "fork.knife"
+        },
+        {
+          "action" : "message",
+          "caption" : "I want to sleep",
+          "id" : "3003594F-1335-42EE-8E4F-DCFCCFD38D7B",
+          "label" : "အိပ်ချင်တယ်",
+          "message" : "",
+          "symbol" : "moon.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m cold",
+          "id" : "35C73BBB-7323-4001-997B-9D8AEC1C03B5",
+          "label" : "ချမ်းတယ်",
+          "message" : "",
+          "symbol" : "snowflake"
+        },
+        {
+          "action" : "message",
+          "caption" : "I’m hot",
+          "id" : "DBD33EB1-B16C-44BE-90C0-E04BF7E9E790",
+          "label" : "ပူတယ်",
+          "message" : "",
+          "symbol" : "sun.max.fill"
+        },
+        {
+          "action" : "message",
+          "caption" : "Call my family",
+          "id" : "5A640EA9-4549-4066-AFA5-56C42CF4012B",
+          "label" : "မိသားစုကို ခေါ်ပေးပါ",
+          "message" : "",
+          "symbol" : "person.2.fill"
+        }
+      ],
+      "id" : "3C97C2D5-C9DA-43E9-8738-9C625B14F4C4",
+      "picturesOnly" : true,
+      "prompt" : "",
+      "title" : "Home"
+    }
+  ],
+  "symbol" : "photo.fill",
+  "version" : 1
+}
