@@ -73,7 +73,7 @@ struct CareBoardHome: View {
 
     private let store = BoardStore(directory: URL.applicationSupportDirectory.appending(path: "Board Library"))
 
-    var body: some View {
+    private var library: some View {
         Group {
             if managing {
                 management
@@ -88,7 +88,10 @@ struct CareBoardHome: View {
             }
         }
         .tint(.sayInk)
-        .onAppear(perform: start)
+    }
+
+    var body: some View {
+        library.onAppear(perform: start)
         .sheet(isPresented: $settings) { BoardSettings() }
         .sheet(item: $editing) { draft in
             BoardEditor(board: draft, save: save).environmentObject(recent)
