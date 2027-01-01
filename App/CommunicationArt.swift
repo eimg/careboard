@@ -164,6 +164,18 @@ struct CardIndicator: View {
     }
 }
 
+struct BoardBackLabel: View {
+    var body: some View {
+        let back = SayEyeItem.back
+        HStack(spacing: 5) {
+            Image(systemName: back.icon)
+            Text(back.title).burmeseLineSpacing(back.title, relativeTo: .headline)
+        }
+        .font(.headline.bold()).foregroundStyle(Color.sayInk)
+        .accessibilityElement(children: .ignore).accessibilityLabel(back.title)
+    }
+}
+
 struct CommunicationLabel: View {
     let item: SayEyeItem
     let size: CGFloat
@@ -191,6 +203,14 @@ struct CommunicationLabel: View {
     }
 
     var body: some View {
+        if item.command == SayEyeItem.back.command {
+            BoardBackLabel()
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(spacing: compact ? 4 : 8) {
             if item.presentation != .text {
                 art.background(item.color == .iris ? Color.cardFace : .clear, in: RoundedRectangle(cornerRadius: 14))

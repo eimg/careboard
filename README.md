@@ -8,19 +8,28 @@ Starter covers show the Burmese name first, with English underneath. Touch and E
 
 Open **Yes or No** for two large answers. In **Guided Conversation**, selecting No leads to a follow-up question. **Pain & Discomfort** links each location to its own intensity choices. **Everyday Needs**, **Family & Comfort** and **Picture Board** offer other starting points. All six are [ordinary editable files](Core/Boards).
 
-- **Touch** a choice to display its message, follow a link or do both. Repeat or clear a displayed message without leaving the board. Back returns to the previous page.
+- **Touch** a choice to display its message, follow a link or do both. Repeat or clear a displayed message without leaving the board.
 - **Eye Control** opens from the eye icon on the library or any board. Position a compatible device securely, calibrate with the person who will use it, and try the silent practice. Choose dwell or long blink and 1, 2, 4, 6 or 8 choices per screen. Recalibrate after moving the device or switching users. Return to Touch to continue on the same page.
 - **Manage → Settings** controls speech, optional confirmation, captions, larger tiles, keeping the screen awake and opening the last board at launch. When confirmation and sound are enabled, people nearby can hear a preview before the user confirms or cancels. Mute speech for silent use.
 - **Audio** uses a personal recording first, then one of 108 included Burmese clips for matching text. For custom Burmese speech, download a voice once under Manage → Settings → Read Aloud. Text remains visible without a voice. Record a choice in any language.
 
 CareBoard communicates with people nearby. It cannot page staff or replace a call bell. Eye Control can miss or misinterpret a selection. Check the setup with each person and keep another way to communicate available. Review wording, audio and links before use. A selection by itself does not establish consent.
 
+## Going back
+
+**‹ နောက်သို့** (Back) takes one step back. On touch screens it stays at the upper left while a board is open. Eye Control uses the same label and behavior.
+
+- During confirmation, Back cancels the pending choice and keeps the last delivered answer.
+- On a linked page, Back restores the previous page and the group of choices you were viewing. When you change layouts, Back finds the group containing the original link or board cover.
+- On the first page, Back returns to the library, or to the editor if you are previewing. The library has no Back button.
+- **Previous** and **Next** browse groups of choices on the same page. To skip several levels, open **Controls** on a linked page and choose **Boards** for the library or **Start page** for the beginning of the current board. Preview stays separate from the library.
+
 ## Navigate with your eyes
 
 After setup, use the same dwell or blink selection on board covers, choices and controls. Switch boards without stopping the camera. Each board opens at its start page. Returning to the library clears the latest answer and restores the library page.
 
 - Choose **Controls** at lower left. In the one-choice layout, select Next on the right to reach Controls after every two choices or at the end. Use **Return** to leave Controls.
-- Choose **Boards** to go to the library. **Back** returns from a linked page, while **Previous** goes back one screen of choices. **Next** cycles to the first screen at the end.
+- On a board, **နောက်သို့** is the first item in **Controls**. The six- and eight-choice layouts also have a Back shortcut in the bottom center. During confirmation, choose Back on the left or confirm on the right. **Next** cycles to the first group at the end.
 - To hear the last message, enable sound and choose **Repeat**. **Clear** removes it. Toggle sound or captions without leaving the board.
 - **Pause** leaves the camera on and removes all gaze targets except **Resume** at the lower right. Resume restores the current page. To turn the camera off, tap **Stop camera** or **Touch**. Camera interruptions, device rotation or prolonged loss of tracking can require setup again.
 - Switch to **Touch** and return to the library to open **Manage**. The built-in gaze targets cannot edit, delete, import or export documents.

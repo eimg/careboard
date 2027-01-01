@@ -42,7 +42,7 @@ struct BoardPlayer: View {
         Group {
             if eyeControl {
                 MSayEyePanel(speak: speak, deck: deck, palette: palette, playbackIssue: notice ?? speech.playbackError,
-                             onStop: stop, onCommand: run)
+                             onStop: stop, onCommand: run, onGrid: { session.useLayout(.gaze($0)) })
             } else if session.overlay == .paused {
                 paused
             } else {
@@ -88,15 +88,21 @@ struct BoardPlayer: View {
         }.accessibilityLabel(title)
     }
 
+    private var backButton: some View {
+        Button { run(SayEyeItem.back.command) } label: {
+            BoardBackLabel()
+                .padding(.horizontal, 12).frame(minHeight: 48)
+                .background(Color.sayInk.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).fixedSize()
+        .accessibilityLabel(SayEyeItem.back.title).accessibilityIdentifier("msay-back")
+    }
+
     private var header: some View {
         HStack(spacing: 3) {
             if let board = session.board {
-                tool(session.preview ? "Close preview" : "Boards", session.preview ? "xmark" : "square.grid.2x2.fill") {
-                    if session.preview { dismiss() } else { run(.library) }
-                }.accessibilityIdentifier("msay-exit")
-                if board.path.count > 1 && board.pending == nil {
-                    tool("Back", "arrow.backward") { run(.act(.back)) }
-                }
+                backButton
                 let title = board.path.count == 1 ? board.board.name : board.page.title
                 Text(title)
                     .font(.system(.headline, design: .rounded, weight: .bold))
@@ -123,7 +129,6 @@ struct BoardPlayer: View {
             if session.board?.pending == nil && !boards.isEmpty {
                 tool("Eye Control", "eye") {
                     stop()
-                    session.resetPagination()
                     eyeControl = true
                 }.accessibilityIdentifier("start-eyes")
             }
@@ -174,7 +179,8 @@ struct BoardPlayer: View {
                            columns: columns, rows: rows, library: library)
                 footer(index: index, pages: pages, library: library)
             }
-            .onChange(of: capacity) { _ in session.resetPagination() }
+            .onAppear { session.useLayout(.touch(capacity)) }
+            .onChange(of: capacity) { session.useLayout(.touch($0)) }
         }
     }
 
@@ -250,22 +256,38 @@ struct BoardPlayer: View {
     }
 
     @ViewBuilder
-    private func footerAction(_ title: String, icon: String, command: SayEyeItem.Command, compact: Bool) -> some View {
+    private func footerLabel(_ title: String, icon: String, compact: Bool) -> some View {
         if compact {
-            tool(title, icon) { run(command) }
+            Image(systemName: icon).font(.title3.weight(.semibold))
+                .frame(width: Self.toolWidth, height: 48).contentShape(Rectangle())
         } else {
-            Button { run(command) } label: {
-                ViewThatFits(in: .horizontal) {
-                    Label(title, systemImage: icon).fixedSize()
-                    VStack(spacing: 4) {
-                        Image(systemName: icon)
-                        Text(title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
-                    }
+            ViewThatFits(in: .horizontal) {
+                Label(title, systemImage: icon).fixedSize()
+                VStack(spacing: 4) {
+                    Image(systemName: icon)
+                    Text(title).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
                 }
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
-            }.accessibilityLabel(title)
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
         }
+    }
+
+    private func footerAction(_ title: String, icon: String, command: SayEyeItem.Command, compact: Bool) -> some View {
+        Button { run(command) } label: {
+            footerLabel(title, icon: icon, compact: compact)
+        }.accessibilityLabel(title)
+    }
+
+    private func navigationMenu(compact: Bool) -> some View {
+        Menu {
+            ForEach([SayEyeItem.library, .start], id: \.command) { item in
+                Button { run(item.command) } label: { Label(item.title, systemImage: item.icon) }
+            }
+        } label: {
+            footerLabel(SayEyeItem.controls.title, icon: SayEyeItem.controls.icon, compact: compact)
+        }
+        .accessibilityLabel(SayEyeItem.controls.title).accessibilityIdentifier("board-controls")
     }
 
     private func footer(index: Int, pages: Int, library: Bool) -> some View {
@@ -274,8 +296,8 @@ struct BoardPlayer: View {
             if library {
                 footerAction(speak ? "Mute" : "Sound on", icon: speak ? "speaker.wave.2.fill" : "speaker.slash.fill",
                              command: .mute, compact: pages > 1)
-            } else if (session.board?.path.count ?? 0) > 1 {
-                footerAction("Start", icon: "house.fill", command: .act(.home), compact: pages > 1)
+            } else if !session.preview && (session.board?.path.count ?? 0) > 1 {
+                navigationMenu(compact: pages > 1)
             }
             footerAction("Captions", icon: captions ? "captions.bubble.fill" : "captions.bubble",
                          command: .captions, compact: pages > 1)
@@ -364,16 +386,18 @@ struct BoardPlayer: View {
             if !session.preview && session.board?.board.id == id { last = id.uuidString }
         case .mute: speak.toggle()
         case .captions: captions.toggle()
-        case .touch: stop(); session.resetPagination(); eyeControl = false
+        case .touch: stop(); eyeControl = false
         default: break
         }
-        guard speak else { return }
         switch result {
         case .none: break
+        case .closePreview: dismiss()
         case .preview(let choice):
+            guard speak else { return }
             if let bytes = choice.recording { speech.playRecording(bytes) }
             else { play(choice.label) }
         case .speak(let choice):
+            guard speak else { return }
             if let bytes = choice.recording { speech.playRecording(bytes) }
             else { play(choice.output) }
         }

@@ -294,7 +294,7 @@ struct BoardSession {
     }
 
     enum Feedback: Equatable {
-        case none, preview(BoardChoice), speak(BoardChoice)
+        case none, preview(BoardChoice), speak(BoardChoice), closePreview
     }
 
     @discardableResult
@@ -312,6 +312,9 @@ struct BoardSession {
             pending = nil
             return commit(choice)
         case .cancel: pending = nil
+        case .back where pending != nil:
+            // Leave the confirmation without clearing the last delivered answer.
+            pending = nil
         case .replay:
             if let pending { return .preview(pending) }
             if let delivered { return .speak(delivered) }

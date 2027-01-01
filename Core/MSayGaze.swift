@@ -358,8 +358,9 @@ struct SayEyeItem: Equatable {
 
     static let controls = Self("Controls", "switch.2", .controls)
     static let close = Self("Return", "arrow.uturn.backward", .closeControls)
-    static let library = Self("Boards", "square.grid.2x2.fill", .library)
-    static let back = Self("Back", "arrow.backward", .act(.back))
+    static let library = Self("Boards", "rectangle.stack", .library)
+    static let start = Self("Start page", "house.fill", .act(.home))
+    static let back = Self("နောက်သို့", "chevron.backward", .act(.back))
     static let pause = Self("Pause", "pause.fill", .pause)
     static let resume = Self("Resume", "play.fill", .resume)
 }
@@ -368,12 +369,31 @@ struct SayEyeItem: Equatable {
 /// Store the slice of choices separately from the controls menu's own paging.
 struct CommunicationSession {
     enum Overlay { case none, controls, paused }
+    enum Layout: Equatable {
+        case touch(Int), gaze(SayGrid)
+
+        func slice(containing index: Int) -> Int {
+            switch self {
+            case .touch(let capacity): return index / max(1, capacity)
+            case .gaze(.pair): return index + index / 2 // every third screen is Controls
+            case .gaze(let grid): return index / grid.rawValue
+            }
+        }
+    }
+
+    // Page numbers aren't interchangeable across touch and calibrated grids.
+    // Remember the actual link or cover so changing layouts can locate it again.
+    private struct ReturnPoint {
+        let index: Int
+        var slice: Int
+    }
+    private var layout: Layout?
     private(set) var board: BoardSession?
     private(set) var overlay = Overlay.none
     private(set) var slice = 0
     private var controlSlice = 0
-    private var librarySlice = 0
-    private var parents = [Int]()
+    private var libraryOrigin = ReturnPoint(index: 0, slice: 0)
+    private var parents = [ReturnPoint]()
     let preview: Bool
 
     init(initial: BoardDocument? = nil, preview: Bool = false) {
@@ -386,11 +406,15 @@ struct CommunicationSession {
         return overlay == .paused || board?.pending != nil ? 0 : slice
     }
 
-    mutating func resetPagination() {
+    mutating func useLayout(_ newLayout: Layout) {
+        guard layout != newLayout else { return }
+        layout = newLayout
         slice = 0
         controlSlice = 0
-        librarySlice = 0
-        parents = Array(repeating: 0, count: max(0, (board?.path.count ?? 1) - 1))
+        libraryOrigin.slice = newLayout.slice(containing: libraryOrigin.index)
+        for i in parents.indices {
+            parents[i].slice = newLayout.slice(containing: parents[i].index)
+        }
     }
 
     mutating func interrupt() {
@@ -418,25 +442,37 @@ struct CommunicationSession {
             interrupt()
             overlay = .paused
             return .none
+        case .act(.back) where board?.pending == nil && board?.path.count == 1:
+            if preview {
+                overlay = .none
+                return .closePreview
+            }
+            fallthrough
         case .library:
-            guard !preview else { return .none }
+            guard !preview, board != nil, board?.pending == nil else { return .none }
             board = nil
-            slice = librarySlice
+            slice = libraryOrigin.slice
             parents.removeAll()
         case .open(let id):
-            guard !preview, board == nil, let selected = boards.first(where: { $0.id == id }) else { return .none }
-            librarySlice = slice
+            guard !preview, board == nil, let index = boards.firstIndex(where: { $0.id == id }) else { return .none }
+            libraryOrigin = ReturnPoint(index: index, slice: slice)
             slice = 0
-            board = BoardSession(board: selected)
+            board = BoardSession(board: boards[index])
         case .act(let action):
             let depth = board?.path.count ?? 0
+            let parent = board?.page
+            let pendingID = board?.pending?.id
             let result = board?.perform(action, confirm: confirm) ?? .none
             let newDepth = board?.path.count ?? 0
             if newDepth > depth {
-                parents.append(slice)
+                let linkID: UUID?
+                if case .choose(let id) = action { linkID = id }
+                else { linkID = pendingID }
+                let index = parent?.choices.firstIndex { $0.id == linkID } ?? 0
+                parents.append(ReturnPoint(index: index, slice: slice))
                 slice = 0
             } else if newDepth < depth {
-                for _ in newDepth..<depth { slice = parents.popLast() ?? 0 }
+                for _ in newDepth..<depth { slice = parents.popLast()?.slice ?? 0 }
             }
             overlay = .none
             return result
@@ -467,7 +503,7 @@ struct SayEyeDeck {
         let caption = captions ? selection?.caption ?? "" : ""
         let output = [selection?.output ?? "", caption].filter { !$0.isEmpty }.joined(separator: " · ")
         let nested = (board?.path.count ?? 0) > 1
-        shortcut = nested ? .back : (board != nil && !session.preview ? .library : nil)
+        shortcut = board == nil ? nil : .back
         reviewing = board?.pending != nil && mode == .none
         switch mode {
         case .paused:
@@ -478,8 +514,8 @@ struct SayEyeDeck {
             title = "Controls"
             text = output
             var list = [SayEyeItem]()
-            if nested { list.append(.back) }
-            if board != nil && !session.preview { list.append(.library) }
+            if board != nil { list.append(.back) }
+            if nested && !session.preview { list.append(.library) }
             if selection != nil {
                 if speak { list.append(.init("Repeat", "speaker.wave.2.fill", .act(.replay))) }
                 list.append(.init("Clear", "xmark.circle", .act(.clear)))
@@ -487,15 +523,14 @@ struct SayEyeDeck {
             list.append(.pause)
             list.append(.init(speak ? "Mute" : "Sound on", speak ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute))
             if session.slice > 0 { list.append(.init("Previous", "arrow.left", .previous)) }
-            if nested { list.append(.init("Start page", "house.fill", .act(.home))) }
+            if nested { list.append(.start) }
             list.append(.init(captions ? "Hide captions" : "Captions", "captions.bubble", .captions))
             items = list
         case .none:
             text = output
             if reviewing {
                 title = "Confirm?"
-                items = [.init("မလုပ်တော့ဘူး", "xmark.circle.fill", .act(.cancel)),
-                         .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
+                items = [.back, .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
             } else if let board {
                 title = board.page.prompt.isEmpty ? board.board.name : board.page.prompt
                 let page = board.page

@@ -412,6 +412,7 @@ struct MSayEyePanel: View {
     let playbackIssue: String?
     let onStop: () -> Void
     let onCommand: (SayEyeItem.Command, Int) -> Void
+    let onGrid: (SayGrid) -> Void
     @StateObject private var tracker = SayEyeTracker()
     @EnvironmentObject private var recent: SayRecentCalibration
     @AppStorage("msay.eye.method") private var method = SayGaze.Method.blink
@@ -432,8 +433,9 @@ struct MSayEyePanel: View {
 
     private var layoutHint: String {
         switch grid {
-        case .pair: return "Select on the left. Next is on the right. Controls or Return appears after every two choices."
-        default: return "Controls stays at lower left. Use it for boards, sound, pause and message actions. Next is at lower right."
+        case .pair: return "Select on the left. Next is on the right. Open Controls to go back. Controls or Return appears after every two choices."
+        case .classic, .compact: return "Choose Controls at lower left to go back, pause or change sound. Next is at lower right."
+        case .standard, .extended: return "On a board, Back is between Controls and Next in the bottom row. Choose Controls for shortcuts, pause or sound."
         }
     }
 
@@ -479,6 +481,8 @@ struct MSayEyePanel: View {
             default: active
             }
         }
+        .onAppear { onGrid(grid) }
+        .onChange(of: grid) { onGrid($0) }
         .onChange(of: tracker.sequence) { value in
             if value > 0, tracker.tracked, let index = tracker.answer { select(index) }
         }
