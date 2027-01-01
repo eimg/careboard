@@ -37,6 +37,20 @@ The optional `destination` field refers to a page in this file. All pages must b
 
 Use SF Symbol names in `symbol`. Optional `photo` and `recording` contain base64 data. The editor writes JPEG thumbnails up to 768 pixels and AAC audio in M4A up to 30 seconds. A photo overrides the symbol. A recording overrides generated speech, including the preview. Files include no calibration, settings, voice packs or history.
 
+## Optional appearance fields
+
+| Object | Field | Meaning when omitted |
+| --- | --- | --- |
+| Board | `coverColor` | White |
+| Board | `coverSubtitle` | No description. Up to 120 characters when supplied. |
+| Board | `showCoverArt` | Show the board symbol, as in earlier files. New boards set this to false. |
+| Page | `textOnly` | Show artwork with the label unless `picturesOnly` is true. New pages set `textOnly` to true. |
+| Choice | `color` | White |
+
+Color values are `white`, `lavender`, `mistBlue`, `sage`, `dustyRose` and `iris`. The local palette preference and amber delivery feedback are never stored as card colors.
+
+The required `picturesOnly` flag takes precedence over `textOnly`. The editor sets at most one flag to true. Text pages retain all media. Older readers can ignore the new fields and continue to display artwork.
+
 ## Size and validation
 
 Files are limited to 24 MiB, 256 pages, 256 choices per page and 4,096 choices overall. Board and page names allow 120 characters, prompts, labels and captions 500 each, and symbol names 100. Photos must be single images up to 1,024 pixels on each side and 1,000,000 bytes. Recordings must be playable and under 32 seconds and at most 2,000,000 bytes. Media byte limits apply before base64 encoding.

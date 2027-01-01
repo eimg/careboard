@@ -6,12 +6,20 @@ import Foundation
 
 let c = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-c.setFillColor(red: 88 / 255, green: 87 / 255, blue: 129 / 255, alpha: 1) // Iris
-c.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
 c.translateBy(x: 0, y: 1024)
 c.scaleBy(x: 10.24, y: -10.24)
 
 func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+// The Home Screen gets a more saturated Iris. Keep the in-app mark monochrome.
+let iris = CGGradient(colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      colorComponents: [
+                        134 / 255, 121 / 255, 237 / 255, 1,
+                        98 / 255, 86 / 255, 198 / 255, 1,
+                        70 / 255, 58 / 255, 149 / 255, 1
+                      ], locations: [0, 0.55, 1], count: 3)!
+c.drawLinearGradient(iris, start: point(30, 0), end: point(70, 100),
+                     options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
 
 // Reflect the top-left tile across the board's centre at (50, 47).
 func drawTile(mirrorX: Bool, mirrorY: Bool) {

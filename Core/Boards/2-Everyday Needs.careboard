@@ -1,4 +1,6 @@
 {
+  "coverColor" : "mistBlue",
+  "coverSubtitle" : "နေ့စဉ် လိုအပ်တာများ",
   "id" : "03800FDA-DB16-47AF-8832-ECD808AEC94A",
   "name" : "Everyday Needs",
   "pages" : [
@@ -7,6 +9,7 @@
         {
           "action" : "message",
           "caption" : "Help me",
+          "color" : "lavender",
           "id" : "8FEE7B9E-98D7-41C9-AC7B-D406376DABFE",
           "label" : "ကူညီပါ",
           "message" : "",
@@ -15,6 +18,7 @@
         {
           "action" : "message",
           "caption" : "I’m in pain",
+          "color" : "dustyRose",
           "id" : "37BD72C7-E462-43F9-8BD2-EA513863419C",
           "label" : "နာတယ်",
           "message" : "",
@@ -23,6 +27,7 @@
         {
           "action" : "message",
           "caption" : "It’s hard to breathe",
+          "color" : "dustyRose",
           "id" : "3F023081-A218-4FCA-BA0D-96D06850BE35",
           "label" : "အသက်ရှူရခက်တယ်",
           "message" : "",
@@ -31,6 +36,7 @@
         {
           "action" : "message",
           "caption" : "I’m thirsty",
+          "color" : "mistBlue",
           "id" : "377D51C3-0547-4052-900C-B5125CAD351A",
           "label" : "ရေဆာတယ်",
           "message" : "",
@@ -39,6 +45,7 @@
         {
           "action" : "link",
           "caption" : "Position & comfort",
+          "color" : "iris",
           "destination" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
           "id" : "4B6C47E5-D216-42BF-B20B-3D637E884E7E",
           "label" : "နေရာပြောင်းရန်",
@@ -48,6 +55,7 @@
         {
           "action" : "link",
           "caption" : "More",
+          "color" : "iris",
           "destination" : "45FAA200-3547-472F-9D2D-670E5A63C734",
           "id" : "32BC88DC-F8DA-4899-9A85-D18FD0C5647B",
           "label" : "အခြား",
@@ -58,6 +66,7 @@
       "id" : "7081E717-9539-4387-9B0C-00457C08B3CF",
       "picturesOnly" : false,
       "prompt" : "ဘာလိုအပ်ပါသလဲ။",
+      "textOnly" : true,
       "title" : "Home"
     },
     {
@@ -130,6 +139,7 @@
       "id" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
       "picturesOnly" : false,
       "prompt" : "နေရာပြောင်းရန်",
+      "textOnly" : true,
       "title" : "Position"
     },
     {
@@ -137,6 +147,7 @@
         {
           "action" : "message",
           "caption" : "I’m thirsty",
+          "color" : "mistBlue",
           "id" : "E5C07639-41C9-4FFF-8289-6F5DBE034D02",
           "label" : "ရေဆာတယ်",
           "message" : "",
@@ -145,6 +156,7 @@
         {
           "action" : "message",
           "caption" : "My mouth is dry",
+          "color" : "mistBlue",
           "id" : "401D7D5C-9FB4-4453-9710-8EDC7B1FB188",
           "label" : "ပါးစပ်ခြောက်တယ်",
           "message" : "",
@@ -161,6 +173,7 @@
         {
           "action" : "message",
           "caption" : "I feel like vomiting",
+          "color" : "dustyRose",
           "id" : "DD74EFCC-BD84-46D1-BC10-0BB2F96CA04C",
           "label" : "အန်ချင်တယ်",
           "message" : "",
@@ -169,6 +182,7 @@
         {
           "action" : "message",
           "caption" : "I’m cold",
+          "color" : "mistBlue",
           "id" : "7004D07E-9CC9-4EE8-8ECA-B10D9A8BA435",
           "label" : "ချမ်းတယ်",
           "message" : "",
@@ -185,6 +199,7 @@
         {
           "action" : "message",
           "caption" : "Please get a nurse",
+          "color" : "lavender",
           "id" : "08DE6C99-3F41-435F-9172-ACF664B794D6",
           "label" : "သူနာပြု ခေါ်ပေးပါ",
           "message" : "",
@@ -193,6 +208,7 @@
         {
           "action" : "message",
           "caption" : "Please get a doctor",
+          "color" : "lavender",
           "id" : "E0879B07-E793-49CA-A996-3704C2D395D6",
           "label" : "ဆရာဝန် ခေါ်ပေးပါ",
           "message" : "",
@@ -209,6 +225,7 @@
         {
           "action" : "link",
           "caption" : "Communication",
+          "color" : "iris",
           "destination" : "3683668D-EB38-43BD-A936-DD76FDEC8FF8",
           "id" : "ADAA1DEB-8538-40D5-91FF-F4697DF48B04",
           "label" : "ပြောဆိုဆက်သွယ်ရန်",
@@ -219,6 +236,7 @@
       "id" : "45FAA200-3547-472F-9D2D-670E5A63C734",
       "picturesOnly" : false,
       "prompt" : "လိုအပ်တာများ",
+      "textOnly" : true,
       "title" : "More"
     },
     {
@@ -307,9 +325,11 @@
       "id" : "3683668D-EB38-43BD-A936-DD76FDEC8FF8",
       "picturesOnly" : false,
       "prompt" : "",
+      "textOnly" : true,
       "title" : "Communication"
     }
   ],
+  "showCoverArt" : false,
   "symbol" : "sun.max.fill",
   "version" : 1
 }

@@ -1,4 +1,6 @@
 {
+  "coverColor" : "white",
+  "coverSubtitle" : "အဆင်ပြေလား။",
   "id" : "AADE91DD-DE18-480B-A44B-7E8A20974BF5",
   "name" : "Guided Conversation",
   "pages" : [
@@ -7,6 +9,7 @@
         {
           "action" : "message",
           "caption" : "Yes",
+          "color" : "sage",
           "id" : "3772923E-38E0-43E4-9C1D-7714E3717324",
           "label" : "ဟုတ်တယ်",
           "message" : "",
@@ -15,6 +18,7 @@
         {
           "action" : "messageAndLink",
           "caption" : "No",
+          "color" : "dustyRose",
           "destination" : "006EC080-9991-4853-90C0-D4EA6F7AFDA6",
           "id" : "4A6B31A3-A4E8-450D-9FE0-EAA91E0674B2",
           "label" : "မဟုတ်ဘူး",
@@ -32,6 +36,7 @@
         {
           "action" : "message",
           "caption" : "Stop",
+          "color" : "dustyRose",
           "id" : "0C3A735E-0E0F-4F1C-B941-BB829FEFC6F4",
           "label" : "ရပ်ပါ",
           "message" : "",
@@ -41,6 +46,7 @@
       "id" : "A070D94F-459C-4F47-97D6-F7F3B5E79F11",
       "picturesOnly" : false,
       "prompt" : "အဆင်ပြေလား။",
+      "textOnly" : true,
       "title" : "Check in"
     },
     {
@@ -48,6 +54,7 @@
         {
           "action" : "message",
           "caption" : "I’m in pain",
+          "color" : "dustyRose",
           "id" : "637AA4F3-CC68-4492-8593-C06CF01E44EA",
           "label" : "နာတယ်",
           "message" : "",
@@ -56,6 +63,7 @@
         {
           "action" : "link",
           "caption" : "Position & comfort",
+          "color" : "iris",
           "destination" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
           "id" : "14621DF6-2D24-4019-8540-BF65E9835907",
           "label" : "နေရာပြောင်းရန်",
@@ -65,6 +73,7 @@
         {
           "action" : "message",
           "caption" : "Call my family",
+          "color" : "lavender",
           "id" : "0489C35E-F49B-4357-A93A-C6F6F80537A0",
           "label" : "မိသားစုကို ခေါ်ပေးပါ",
           "message" : "",
@@ -89,6 +98,7 @@
         {
           "action" : "message",
           "caption" : "Help me",
+          "color" : "lavender",
           "id" : "CF93BF76-C379-4130-9EA1-9DD21B6D9D5B",
           "label" : "ကူညီပါ",
           "message" : "",
@@ -98,6 +108,7 @@
       "id" : "006EC080-9991-4853-90C0-D4EA6F7AFDA6",
       "picturesOnly" : false,
       "prompt" : "ဘာလိုအပ်ပါသလဲ။",
+      "textOnly" : true,
       "title" : "Needs"
     },
     {
@@ -170,9 +181,11 @@
       "id" : "36696C4B-B075-40EB-8E66-F3B0A9F0A2CD",
       "picturesOnly" : false,
       "prompt" : "နေရာပြောင်းရန်",
+      "textOnly" : true,
       "title" : "Position"
     }
   ],
+  "showCoverArt" : false,
   "symbol" : "bubble.left.and.bubble.right.fill",
   "version" : 1
 }

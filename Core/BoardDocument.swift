@@ -4,6 +4,14 @@ extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
+enum CardColor: String, Codable, CaseIterable {
+    case white, lavender, mistBlue, sage, dustyRose, iris
+}
+
+enum CardPresentation: CaseIterable {
+    case text, textAndPicture, picture
+}
+
 struct BoardChoice: Codable, Identifiable, Equatable {
     enum Action: String, Codable {
         case message, link, messageAndLink
@@ -18,6 +26,7 @@ struct BoardChoice: Codable, Identifiable, Equatable {
     var destination: UUID?
     var photo: Data?
     var recording: Data?
+    var color: CardColor?
 
     var output: String { message.trimmed.isEmpty ? label : message }
 }
@@ -27,7 +36,20 @@ struct BoardPage: Codable, Identifiable, Equatable {
     var title = ""
     var prompt = ""
     var picturesOnly = false
+    // Synthesized decoding leaves absent optional keys nil on older boards.
+    var textOnly: Bool? = true
     var choices: [BoardChoice] = []
+
+    var presentation: CardPresentation {
+        get {
+            if picturesOnly { return .picture }
+            return textOnly == true ? .text : .textAndPicture
+        }
+        set {
+            picturesOnly = newValue == .picture
+            textOnly = newValue == .text
+        }
+    }
 }
 
 enum BoardError: LocalizedError {
@@ -52,7 +74,15 @@ struct BoardDocument: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var symbol = "square.grid.2x2.fill"
+    var coverColor: CardColor?
+    var coverSubtitle: String?
+    var showCoverArt: Bool? = false
     var pages = [BoardPage(title: "Home")]
+
+    var illustratedCover: Bool {
+        get { showCoverArt ?? true }
+        set { showCoverArt = newValue }
+    }
 
     func copy(named name: String) -> Self {
         var result = self
@@ -66,7 +96,8 @@ struct BoardDocument: Codable, Identifiable, Equatable {
         guard !name.trimmed.isEmpty, let start = pages.first else { throw BoardError.invalid }
         let ids = Set(pages.map(\.id))
         guard ids.count == pages.count else { throw BoardError.duplicate }
-        guard pages.count <= 256, name.count <= 120, symbol.count <= 100 else { throw BoardError.size }
+        guard pages.count <= 256, name.count <= 120, symbol.count <= 100,
+              (coverSubtitle?.count ?? 0) <= 120 else { throw BoardError.size }
         var choices = Set<UUID>()
         for page in pages {
             guard !page.title.trimmed.isEmpty, !page.choices.isEmpty else { throw BoardError.invalid }

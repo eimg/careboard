@@ -25,12 +25,20 @@ After setup, use the same dwell or blink selection on board covers, choices and 
 
 ## Make a board
 
-1. In the library, tap **Manage**. Select **Create board** or use a board’s ellipsis menu to duplicate and edit it. Name the board and choose its cover symbol.
-2. Add a choice. Its label also serves as an accessibility description. Optionally add a caption, longer message, symbol, photo or recording. Pictures-only pages keep the label available to VoiceOver.
+1. In the library, tap **Manage**. Select **Create board** or use a board’s ellipsis menu to duplicate and edit it. Enter a name. Under **Library cover**, choose a color and optionally add a short description or show artwork.
+2. New pages start with large text. Set **Card style** to **Text + Picture** or **Picture** to show symbols or photos. Add a choice and choose **Card color**. Every choice needs a label for VoiceOver, even on picture pages. You can also add a caption, longer message or recording.
 3. For a follow-up, use **Page options → Add page**. Fill in the new page, switch back with the page picker, and link a choice to it. Select **Open page** for silent navigation or **Message and open page** to communicate first. Every page must be reachable from the start page.
 4. Use Edit in the choices section to reorder or delete items. Preview the board, then save. Changes stay in the editor until saved.
 
-Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes photos, personal text and recordings. From Manage, you can add a file or a fresh starter board. Each import creates a new copy. Review private content before sharing.
+Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes cover details, page styles, card colors, photos, personal text and recordings. Each import creates a new copy. Switching to Text keeps any photos in the file. Review private content before sharing.
+
+## Card appearance
+
+**Manage → Settings → Card colors** applies to touch and Eye Control on this device. **Soft colors** uses the board’s colors. **Iris only** keeps Iris cards and makes the other cards neutral. **High contrast** uses strongly contrasting faces and outlines. Changing this setting leaves saved boards intact.
+
+A chevron opens a page. A bent arrow indicates a message followed by a page change. Amber marks a delivered message, and a checkmark identifies its card while visible. Eye Control uses a separate focus outline and progress ring.
+
+Existing boards keep their layouts. To try the updated designs alongside them, choose **Manage → Add starter board**. The pain location page retains its body diagrams and Picture Board keeps its pictures.
 
 Existing standalone CareBoard personal phrases migrate to **My phrases** at first launch. Speech, captions, confirmation, tile size and calibration preferences are retained. The former Quick Talk, Free Talk and mode picker are no longer separate screens.
 

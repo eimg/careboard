@@ -1,4 +1,6 @@
 {
+  "coverColor" : "dustyRose",
+  "coverSubtitle" : "နာတဲ့နေရာ",
   "id" : "6BE65CF9-764F-486A-8AEF-3B43F61D8349",
   "name" : "Pain & Discomfort",
   "pages" : [
@@ -119,6 +121,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my head",
+          "color" : "dustyRose",
           "id" : "AEEA137B-3723-43C4-8CA3-DF098DAC76B2",
           "label" : "ခေါင်း အရမ်းနာတယ်",
           "message" : "",
@@ -128,6 +131,7 @@
       "id" : "BBDF0077-982A-4469-9529-B399228E06C1",
       "picturesOnly" : false,
       "prompt" : "ခေါင်း ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "head"
     },
     {
@@ -151,6 +155,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my chest",
+          "color" : "dustyRose",
           "id" : "B16F8E98-9F1C-4BAD-9C78-4E98CD9DA7A1",
           "label" : "ရင်ဘတ် အရမ်းနာတယ်",
           "message" : "",
@@ -160,6 +165,7 @@
       "id" : "ECD3E9A9-3661-416F-B4BB-E3881DE61EF4",
       "picturesOnly" : false,
       "prompt" : "ရင်ဘတ် ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "chest"
     },
     {
@@ -183,6 +189,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my stomach",
+          "color" : "dustyRose",
           "id" : "AA705EE6-978F-4422-8905-BBB079458BD6",
           "label" : "ဗိုက် အရမ်းနာတယ်",
           "message" : "",
@@ -192,6 +199,7 @@
       "id" : "059FF439-26B4-418A-AF17-8E3C3B5AF1E4",
       "picturesOnly" : false,
       "prompt" : "ဗိုက် ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "stomach"
     },
     {
@@ -215,6 +223,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my back",
+          "color" : "dustyRose",
           "id" : "3AC1528F-2A09-4581-9A80-5A955643FCA2",
           "label" : "ကျော အရမ်းနာတယ်",
           "message" : "",
@@ -224,6 +233,7 @@
       "id" : "E971EA3C-F9BC-4450-9045-89221D7903BE",
       "picturesOnly" : false,
       "prompt" : "ကျော ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "back"
     },
     {
@@ -247,6 +257,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my throat",
+          "color" : "dustyRose",
           "id" : "B7E74A77-DEFE-48B9-B076-42C6CC129E82",
           "label" : "လည်ချောင်း အရမ်းနာတယ်",
           "message" : "",
@@ -256,6 +267,7 @@
       "id" : "A4D938DD-8BA3-4423-922E-B8F3EB500605",
       "picturesOnly" : false,
       "prompt" : "လည်ချောင်း ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "throat"
     },
     {
@@ -279,6 +291,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my lower back",
+          "color" : "dustyRose",
           "id" : "B796836D-95DD-49C9-98A3-2524FC1EBABC",
           "label" : "ခါး အရမ်းနာတယ်",
           "message" : "",
@@ -288,6 +301,7 @@
       "id" : "9330CFE8-32D6-45E5-A3FA-3B3D3D30AC64",
       "picturesOnly" : false,
       "prompt" : "ခါး ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "lower back"
     },
     {
@@ -311,6 +325,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my hand",
+          "color" : "dustyRose",
           "id" : "01C1B1B8-5927-4CDC-9F6E-00CDE2ED19BC",
           "label" : "လက် အရမ်းနာတယ်",
           "message" : "",
@@ -320,6 +335,7 @@
       "id" : "7C9B5E0B-1B6B-48DA-9799-5A31D6C65E0D",
       "picturesOnly" : false,
       "prompt" : "လက် ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "hand"
     },
     {
@@ -343,6 +359,7 @@
         {
           "action" : "message",
           "caption" : "Severe pain in my foot",
+          "color" : "dustyRose",
           "id" : "AA094AA1-79C2-4785-B7D2-CBF523D7A6C1",
           "label" : "ခြေထောက် အရမ်းနာတယ်",
           "message" : "",
@@ -352,9 +369,11 @@
       "id" : "5EF88435-FA5B-4D5E-948B-9501732A9971",
       "picturesOnly" : false,
       "prompt" : "ခြေထောက် ဘယ်လောက်နာလဲ",
+      "textOnly" : true,
       "title" : "foot"
     }
   ],
+  "showCoverArt" : false,
   "symbol" : "bolt.heart.fill",
   "version" : 1
 }

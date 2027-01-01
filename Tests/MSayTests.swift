@@ -470,6 +470,78 @@ final class MSayTests: XCTestCase {
         XCTAssertNil(session.delivered)
     }
 
+    func testLegacyPresentationSurvivesReopeningAndCopying() throws {
+        // A v1 library written before color and text-first pages existed.
+        let json = """
+        {"version":1,"name":"Original","symbol":"heart.fill","id":"\(UUID())","pages":[{
+          "id":"\(UUID())","title":"Home","prompt":"","picturesOnly":false,"choices":[{
+            "id":"\(UUID())","label":"Home","caption":"","message":"","action":"message","symbol":"house.fill"
+          }]
+        }]}
+        """
+        for picturesOnly in [false, true] {
+            let bytes = Data(json.replacingOccurrences(of: "false", with: String(picturesOnly)).utf8)
+            let original = try BoardDocument.decode(bytes)
+            let saved = try BoardDocument.decode(original.copy(named: "Copy").encoded())
+            XCTAssertTrue(saved.illustratedCover)
+            XCTAssertEqual(saved.pages[0].presentation, picturesOnly ? .picture : .textAndPicture)
+            XCTAssertEqual(SayEyeItem(cover: saved).presentation, .textAndPicture)
+            XCTAssertEqual(SayEyeItem(cover: saved).color, .white)
+            XCTAssertNil(saved.pages[0].choices[0].color)
+        }
+    }
+
+    func testAppearanceRoundTripsWithoutChangingChoicesOrMedia() throws {
+        var board = BoardDocument(name: "Home")
+        XCTAssertFalse(board.illustratedCover)
+        XCTAssertEqual(board.pages[0].presentation, .text)
+        board.coverSubtitle = "Everyday choices"
+        board.coverColor = .lavender
+        board.pages[0].choices = CardColor.allCases.map {
+            BoardChoice(label: $0.rawValue, photo: Data([1, 2]), recording: Data([3, 4]), color: $0)
+        }
+        for style in CardPresentation.allCases {
+            board.pages[0].presentation = style
+            let saved = try BoardDocument.decode(board.encoded())
+            XCTAssertEqual(saved, board)
+            XCTAssertEqual(saved.pages[0].picturesOnly, style == .picture)
+            let library = SayEyeDeck(session: CommunicationSession(), boards: [saved], captions: false, speak: false)
+            XCTAssertEqual(library.items.first?.subtitle, board.coverSubtitle)
+            XCTAssertEqual(library.items.first?.color, .lavender)
+            XCTAssertEqual(library.items.first?.presentation, .text)
+            let deck = SayEyeDeck(session: CommunicationSession(initial: saved), boards: [saved], captions: true, speak: false)
+            XCTAssertEqual(deck.items.map(\.color), CardColor.allCases)
+            XCTAssertEqual(deck.items.compactMap(\.choice), board.pages[0].choices)
+            XCTAssertTrue(deck.items.allSatisfy { $0.presentation == style })
+        }
+        let data = try board.encoded()
+        let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "lavender", with: "amber")
+        XCTAssertThrowsError(try BoardDocument.decode(Data(invalid.utf8)))
+        board.coverSubtitle = String(repeating: "a", count: 121)
+        XCTAssertThrowsError(try board.encoded())
+    }
+
+    func testStarterCardStylesAndLinkFeedback() throws {
+        let boards = try BoardDocument.templates()
+        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        var session = CommunicationSession(initial: needs)
+        func current() -> SayEyeDeck {
+            SayEyeDeck(session: session, boards: boards, captions: true, speak: false)
+        }
+        let items = current().items
+        XCTAssertEqual(items.map(\.color), [.lavender, .dustyRose, .dustyRose, .mistBlue, .iris, .iris])
+        XCTAssertTrue(items.allSatisfy { $0.presentation == .text })
+        session.perform(items[0].command, boards: boards, confirm: true)
+        XCTAssertNil(current().selected)
+        session.perform(.act(.confirm), boards: boards, confirm: true)
+        XCTAssertEqual(current().selected, items[0].choice?.id)
+        session.perform(items[4].command, boards: boards, confirm: true)
+        XCTAssertNil(current().selected)
+        XCTAssertEqual(session.board?.page.id, items[4].choice?.destination)
+        XCTAssertEqual(boards.first { $0.name == "Pain & Discomfort" }?.pages.first?.presentation, .textAndPicture)
+        XCTAssertEqual(boards.first { $0.name == "Picture Board" }?.pages.first?.presentation, .picture)
+    }
+
     func testRejectMalformedBoardAndAllowCycles() throws {
         var board = BoardDocument(name: "Test")
         XCTAssertThrowsError(try board.validate())

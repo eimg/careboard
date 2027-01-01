@@ -114,6 +114,11 @@ final class CareBoardUITests: XCTestCase {
         title.tap()
         title.typeText(String(name))
         app.buttons["add-choice"].tap()
+        let color = app.buttons["Card color"]
+        XCTAssertTrue(color.waitForExistence(timeout: 4))
+        color.tap()
+        app.buttons["Mist blue"].tap()
+        XCTAssertEqual(color.value as? String, "Mist blue")
         let label = app.descendants(matching: .any)["choice-label"].firstMatch
         label.tap()
         label.typeText("Hello")

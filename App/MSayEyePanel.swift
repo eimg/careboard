@@ -408,6 +408,7 @@ final class SayEyeTracker: NSObject, ObservableObject, @preconcurrency ARSession
 struct MSayEyePanel: View {
     let speak: Bool
     let deck: SayEyeDeck
+    let palette: CardPalette
     let playbackIssue: String?
     let onStop: () -> Void
     let onCommand: (SayEyeItem.Command, Int) -> Void
@@ -703,19 +704,25 @@ struct MSayEyePanel: View {
                 Button { select(index) } label: {
                     CommunicationLabel(item: goal ? SayEyeItem(item.title, "star.fill", item.command) : item,
                                        size: size, captions: captions, compact: compact)
-                        .padding(compact ? 5 : 10)
+                        .padding(.horizontal, compact ? 5 : 10)
+                        .padding(.vertical, item.presentation == .text ? (compact ? 24 : 30) : (compact ? 5 : 10))
                         .frame(maxWidth: .infinity, minHeight: proxy.size.height).contentShape(Rectangle())
+                        .overlay(alignment: .topTrailing) {
+                            if !active { CardIndicator(item: item, selected: selected) }
+                        }
                 }
-                .buttonStyle(CommunicationTileStyle(selected: selected, navigation: navigation, focused: active))
-                .accessibilityLabel(item.title)
+                .buttonStyle(CommunicationTileStyle(selected: selected, navigation: navigation, focused: active,
+                                                    color: item.color, palette: palette))
+                .accessibilityLabel(item.title).accessibilityHint(item.cardHint)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("msay-eye-tile-\(index)")
             }
             .id(item.command)
             .clipShape(RoundedRectangle(cornerRadius: navigation ? 18 : 24))
             .overlay {
-                RoundedRectangle(cornerRadius: navigation ? 18 : 24, style: .continuous)
-                    .strokeBorder(Color.sayInk, lineWidth: 5)
+                let frame = RoundedRectangle(cornerRadius: navigation ? 18 : 24, style: .continuous)
+                frame.strokeBorder(Color.cardFace, lineWidth: 7)
+                    .overlay(frame.strokeBorder(Color.sayInk, lineWidth: 4))
                     .opacity(active ? 1 : 0)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: active)
                     .allowsHitTesting(false)
@@ -723,11 +730,8 @@ struct MSayEyePanel: View {
             .overlay(alignment: .topTrailing) {
                 if active {
                     ring(tracker.gaze.progress, size: compact ? 16 : 23)
-                        .padding(12).allowsHitTesting(false)
-                } else if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.headline).foregroundStyle(Color.deliveredStroke)
-                        .padding(12).allowsHitTesting(false).accessibilityHidden(true)
+                        .padding(4).background(Color.cardFace, in: Circle())
+                        .padding(6).allowsHitTesting(false)
                 }
             }
         }

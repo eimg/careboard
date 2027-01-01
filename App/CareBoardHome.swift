@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
-    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+    static func adaptive(light: UIColor, dark: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
 
@@ -44,6 +44,7 @@ enum SayPreference {
     static let large = "msay.large"
     static let captions = "msay.captions"
     static let confirm = "msay.confirm"
+    static let palette = "board.palette"
 
     static var phrases: [String] { UserDefaults.standard.stringArray(forKey: personal) ?? [] }
 }
@@ -171,7 +172,11 @@ struct CareBoardHome: View {
                         HStack {
                             Button { editing = board } label: {
                                 HStack(spacing: 12) {
-                                    CardArt(symbol: board.symbol, size: 44, cover: true)
+                                    if board.illustratedCover {
+                                        CardArt(symbol: board.symbol, size: 44, cover: true)
+                                    } else {
+                                        ColorSwatch(color: board.coverColor ?? .white).frame(width: 44)
+                                    }
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(board.name).font(.headline).burmeseLineSpacing().foregroundStyle(.primary)
                                         Text(board.pages.count == 1 ? "1 page" : "\(board.pages.count) pages")
@@ -263,6 +268,7 @@ struct BoardSettings: View {
     @AppStorage(SayPreference.confirm) private var confirm = false
     @AppStorage(SayPreference.speak) private var speak = true
     @AppStorage(SayPreference.captions) private var captions = false
+    @AppStorage(SayPreference.palette) private var palette = CardPalette.soft
 
     var body: some View {
         NavigationStack {
@@ -276,6 +282,15 @@ struct BoardSettings: View {
                     Toggle("Keep screen awake on boards", isOn: $awake)
                 } footer: {
                     Text("With confirmation and sound on, others can hear the preview. Turn off speech to use boards silently.")
+                }
+                Section {
+                    Picker("Card colors", selection: $palette) {
+                        ForEach(CardPalette.allCases, id: \.self) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }.accessibilityIdentifier("card-palette")
+                } footer: {
+                    Text("Soft colors shows the colors saved on each board. Iris only and High contrast change how cards look on this device. Amber always marks a delivered message.")
                 }
                 Section {
                     NavigationLink("Read Aloud") { ReadingVoicesView() }.accessibilityIdentifier("careboard-voices")

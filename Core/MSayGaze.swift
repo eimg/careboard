@@ -332,7 +332,9 @@ struct SayEyeItem: Equatable {
     let icon: String
     let command: Command
     var choice: BoardChoice?
-    var picturesOnly = false
+    var presentation = CardPresentation.textAndPicture
+    var color = CardColor.white
+    var subtitle: String?
 
     init(_ title: String, _ icon: String, _ command: Command) {
         self.title = title
@@ -340,10 +342,18 @@ struct SayEyeItem: Equatable {
         self.command = command
     }
 
-    init(_ choice: BoardChoice, picturesOnly: Bool) {
+    init(_ choice: BoardChoice, presentation: CardPresentation) {
         self.init(choice.label, choice.symbol, .act(.choose(choice.id)))
         self.choice = choice
-        self.picturesOnly = picturesOnly
+        self.presentation = presentation
+        color = choice.color ?? .white
+    }
+
+    init(cover board: BoardDocument) {
+        self.init(board.name, board.symbol, .open(board.id))
+        presentation = board.illustratedCover ? .textAndPicture : .text
+        color = board.coverColor ?? .white
+        subtitle = board.coverSubtitle
     }
 
     static let controls = Self("Controls", "switch.2", .controls)
@@ -488,10 +498,11 @@ struct SayEyeDeck {
                          .init("အတည်ပြုမယ်", "checkmark.circle.fill", .act(.confirm))]
             } else if let board {
                 title = board.page.prompt.isEmpty ? board.board.name : board.page.prompt
-                items = board.page.choices.map { SayEyeItem($0, picturesOnly: board.page.picturesOnly) }
+                let page = board.page
+                items = page.choices.map { SayEyeItem($0, presentation: page.presentation) }
             } else {
                 title = "CareBoard"
-                items = boards.map { SayEyeItem($0.name, $0.symbol, .open($0.id)) }
+                items = boards.map { SayEyeItem(cover: $0) }
             }
         }
     }

@@ -1,4 +1,6 @@
 {
+  "coverColor" : "lavender",
+  "coverSubtitle" : "မိသားစု",
   "id" : "13E5D331-9A73-4F0E-B536-9864B5B0C05B",
   "name" : "Family & Comfort",
   "pages" : [
@@ -7,6 +9,7 @@
         {
           "action" : "message",
           "caption" : "Call my family",
+          "color" : "lavender",
           "id" : "FA60B2D7-FBC6-4C51-86BE-43E11497EDAA",
           "label" : "မိသားစုကို ခေါ်ပေးပါ",
           "message" : "",
@@ -15,6 +18,7 @@
         {
           "action" : "message",
           "caption" : "Stay with me",
+          "color" : "lavender",
           "id" : "83124435-0D0B-460A-AC6E-FE0654BEB055",
           "label" : "အနားမှာ နေပေးပါ",
           "message" : "",
@@ -63,6 +67,7 @@
         {
           "action" : "message",
           "caption" : "I love you",
+          "color" : "sage",
           "id" : "C0DE76C0-4680-4288-BC78-6F0E14462372",
           "label" : "ချစ်တယ်",
           "message" : "",
@@ -71,6 +76,7 @@
         {
           "action" : "link",
           "caption" : "Feelings",
+          "color" : "iris",
           "destination" : "A3CCD0F6-E341-4848-8929-56D3A8C28CAB",
           "id" : "E62D6983-8D34-4B17-9440-78037C5A7624",
           "label" : "ခံစားချက်",
@@ -80,6 +86,7 @@
         {
           "action" : "message",
           "caption" : "Thank you",
+          "color" : "sage",
           "id" : "15ECA897-2271-47CB-8258-CE9D8E0A49C8",
           "label" : "ကျေးဇူးတင်ပါတယ်",
           "message" : "",
@@ -89,6 +96,7 @@
       "id" : "46913324-6DAB-476D-91D9-F67A640949F0",
       "picturesOnly" : false,
       "prompt" : "မိသားစု",
+      "textOnly" : true,
       "title" : "Family"
     },
     {
@@ -120,6 +128,7 @@
         {
           "action" : "message",
           "caption" : "I’m OK",
+          "color" : "sage",
           "id" : "9C1FA825-BF16-4385-9FB9-F611044C0C34",
           "label" : "အဆင်ပြေတယ်",
           "message" : "",
@@ -136,6 +145,7 @@
         {
           "action" : "message",
           "caption" : "I feel winded",
+          "color" : "dustyRose",
           "id" : "7F9636CA-D987-41F6-BFC6-2CE99390F97F",
           "label" : "မောတယ်",
           "message" : "",
@@ -144,6 +154,7 @@
         {
           "action" : "message",
           "caption" : "I’m dizzy",
+          "color" : "dustyRose",
           "id" : "C45181F4-9828-40F6-9A43-D4311045CD19",
           "label" : "မူးတယ်",
           "message" : "",
@@ -161,9 +172,11 @@
       "id" : "A3CCD0F6-E341-4848-8929-56D3A8C28CAB",
       "picturesOnly" : false,
       "prompt" : "ခံစားချက်",
+      "textOnly" : true,
       "title" : "Feelings"
     }
   ],
+  "showCoverArt" : false,
   "symbol" : "heart.fill",
   "version" : 1
 }

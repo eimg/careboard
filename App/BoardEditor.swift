@@ -26,9 +26,20 @@ struct BoardEditor: View {
         NavigationStack {
             Form {
                 Section("Board") {
-                    HStack {
-                        SymbolMenu(symbol: $board.symbol)
-                        TextField("Board name", text: $board.name).accessibilityIdentifier("board-name")
+                    TextField("Board name", text: $board.name).accessibilityIdentifier("board-name")
+                    DisclosureGroup("Library cover") {
+                        TextField("Description (optional)", text: Binding(
+                            get: { board.coverSubtitle ?? "" },
+                            set: { board.coverSubtitle = $0.isEmpty ? nil : $0 }
+                        ), axis: .vertical)
+                        CardColorPicker(title: "Cover color", selection: $board.coverColor)
+                        Toggle("Show artwork", isOn: $board.illustratedCover)
+                        if board.illustratedCover {
+                            HStack {
+                                SymbolMenu(symbol: $board.symbol)
+                                Text("Cover symbol")
+                            }
+                        }
                     }
                     Button {
                         check { preview = true }
@@ -55,7 +66,7 @@ struct BoardEditor: View {
         .interactiveDismissDisabled(board != original)
         .tint(.sayInk)
         .sheet(item: $editing) { choice in
-            ChoiceEditor(choice: choice, pages: board.pages) { updated in
+            ChoiceEditor(choice: choice, pages: board.pages, presentation: page.presentation) { updated in
                 if let index = page.choices.firstIndex(where: { $0.id == updated.id }) {
                     board.pages[pageIndex].choices[index] = updated
                 } else { board.pages[pageIndex].choices.append(updated) }
@@ -119,7 +130,11 @@ struct BoardEditor: View {
             }
             TextField("Page name", text: $board.pages[pageIndex].title)
             TextField("Question or heading (optional)", text: $board.pages[pageIndex].prompt, axis: .vertical)
-            Toggle("Pictures only", isOn: $board.pages[pageIndex].picturesOnly)
+            Picker("Card style", selection: $board.pages[pageIndex].presentation) {
+                Text("Text").tag(CardPresentation.text)
+                Text("Text + Picture").tag(CardPresentation.textAndPicture)
+                Text("Picture").tag(CardPresentation.picture)
+            }.accessibilityIdentifier("page-presentation")
         } header: { Text(pageIndex == 0 ? "Start page" : "Page \(pageIndex + 1)") }
         footer: { Text("Use Page options to add a page. Link to it from a choice on another page.") }
     }
@@ -129,11 +144,10 @@ struct BoardEditor: View {
             ForEach(page.choices) { choice in
                 Button { editing = choice } label: {
                     HStack(spacing: 12) {
-                        if let data = choice.photo, let image = UIImage(data: data) {
-                            Image(uiImage: image).resizable().scaledToFill().frame(width: 42, height: 42)
-                                .clipShape(RoundedRectangle(cornerRadius: 9))
+                        if page.presentation == .text {
+                            ColorSwatch(color: choice.color ?? .white)
                         } else {
-                            CardArt(symbol: choice.symbol, size: 42)
+                            ChoicePicture(choice: choice, side: 40).frame(width: 44)
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(choice.label).font(.headline).foregroundStyle(.primary).burmeseLineSpacing()
@@ -167,6 +181,7 @@ struct BoardEditor: View {
 private struct ChoiceEditor: View {
     @State var choice: BoardChoice
     let pages: [BoardPage]
+    let presentation: CardPresentation
     let save: (BoardChoice) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
@@ -179,8 +194,13 @@ private struct ChoiceEditor: View {
                 Section {
                     TextField("Label", text: $choice.label, axis: .vertical).accessibilityIdentifier("choice-label")
                     TextField("Caption (optional)", text: $choice.caption, axis: .vertical)
+                    CardColorPicker(title: "Card color", selection: $choice.color)
                 } footer: { Text("The label is also used by VoiceOver and for spoken previews.") }
                 Section("Picture") {
+                    if presentation == .text {
+                        Text("This page uses text. To display photos or symbols, change Card style to Text + Picture or Picture in the board editor.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     HStack {
                         if let bytes = choice.photo, let image = UIImage(data: bytes) {
                             Image(uiImage: image).resizable().scaledToFit().frame(width: 80, height: 80)
@@ -247,6 +267,58 @@ private struct ChoiceEditor: View {
         .alert("Photo unavailable", isPresented: showing($issue)) {
             Button("OK", role: .cancel) {}
         } message: { Text(issue ?? "") }
+    }
+}
+
+struct ColorSwatch: View {
+    let color: CardColor
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7).fill(color.fill)
+            .frame(width: 32, height: 26)
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.25)))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct CardColorPicker: View {
+    let title: String
+    @Binding var selection: CardColor?
+    @State private var choosing = false
+
+    var body: some View {
+        Button { choosing = true } label: {
+            HStack {
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                ColorSwatch(color: selection ?? .white)
+                Text((selection ?? .white).title)
+                Image(systemName: "chevron.forward").font(.footnote)
+            }
+        }
+        .accessibilityLabel(title).accessibilityValue((selection ?? .white).title)
+        .sheet(isPresented: $choosing) {
+            NavigationStack {
+                List(CardColor.allCases, id: \.self) { color in
+                    Button {
+                        selection = color
+                        choosing = false
+                    } label: {
+                        HStack(spacing: 14) {
+                            ColorSwatch(color: color)
+                            Text(color.title).foregroundStyle(.primary)
+                            Spacer()
+                            if (selection ?? .white) == color {
+                                Image(systemName: "checkmark").accessibilityHidden(true)
+                            }
+                        }.frame(minHeight: 44)
+                    }
+                    .accessibilityAddTraits((selection ?? .white) == color ? .isSelected : [])
+                }
+                .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { choosing = false } } }
+            }.tint(.sayInk)
+        }
     }
 }
 

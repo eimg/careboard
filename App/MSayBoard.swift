@@ -19,6 +19,7 @@ struct BoardPlayer: View {
     @AppStorage(SayPreference.large) private var large = false
     @AppStorage(SayPreference.confirm) private var confirm = false
     @AppStorage(SayPreference.captions) private var captions = false
+    @AppStorage(SayPreference.palette) private var palette = CardPalette.soft
 
     init(boards: [BoardDocument], initial: BoardDocument?, busy: Binding<Bool>, manage: @escaping () -> Void) {
         self.boards = boards
@@ -40,7 +41,7 @@ struct BoardPlayer: View {
     var body: some View {
         Group {
             if eyeControl {
-                MSayEyePanel(speak: speak, deck: deck, playbackIssue: notice ?? speech.playbackError,
+                MSayEyePanel(speak: speak, deck: deck, palette: palette, playbackIssue: notice ?? speech.playbackError,
                              onStop: stop, onCommand: run)
             } else if session.overlay == .paused {
                 paused
@@ -188,17 +189,16 @@ struct BoardPlayer: View {
                         let selected = item.choice != nil && item.choice?.id == session.board?.delivered?.id
                         Button { run(item.command) } label: {
                             CommunicationLabel(item: item, size: art, captions: captions, large: large, compact: compact)
-                                .padding(compact ? 7 : 11).frame(maxWidth: .infinity, minHeight: height)
+                                .padding(.horizontal, compact ? 7 : 11)
+                                .padding(.vertical, item.presentation == .text && !library ? 24 : (compact ? 7 : 11))
+                                .frame(maxWidth: .infinity, minHeight: height)
                                 .overlay(alignment: .topTrailing) {
-                                    if selected || item.choice?.destination != nil {
-                                        Image(systemName: selected ? "checkmark.circle.fill" : "arrow.turn.down.right")
-                                            .font(.headline)
-                                            .foregroundStyle(selected ? Color.deliveredStroke : Color.sayInk).padding(12)
-                                    }
+                                    CardIndicator(item: item, selected: selected)
                                 }
                         }
-                        .buttonStyle(CommunicationTileStyle(selected: selected))
-                        .accessibilityLabel(item.title).accessibilityAddTraits(selected ? .isSelected : [])
+                        .buttonStyle(CommunicationTileStyle(selected: selected, color: item.color, palette: palette))
+                        .accessibilityLabel(item.title).accessibilityHint(item.cardHint)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
             }
@@ -289,9 +289,9 @@ struct BoardPlayer: View {
             ScrollView {
                 VStack(spacing: 16) {
                     Text("Confirm message").font(.headline).foregroundStyle(Color.sayInk)
-                    if let bytes = choice.photo, let photo = UIImage(data: bytes) {
-                        Image(uiImage: photo).resizable().scaledToFit().frame(height: 124)
-                    } else { CardArt(symbol: choice.symbol, size: 106) }
+                    if session.board?.page.presentation != .text {
+                        ChoicePicture(choice: choice, side: 106)
+                    }
                     output(choice)
                     if speak {
                         Button { run(.act(.replay)) } label: {

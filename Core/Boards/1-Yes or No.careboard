@@ -1,4 +1,6 @@
 {
+  "coverColor" : "sage",
+  "coverSubtitle" : "ဟုတ် / မဟုတ်",
   "id" : "B2C8FC69-36A4-43F3-8E95-ADB1B46FE9EF",
   "name" : "Yes or No",
   "pages" : [
@@ -7,6 +9,7 @@
         {
           "action" : "message",
           "caption" : "Yes",
+          "color" : "sage",
           "id" : "A6D68263-172D-473F-A2D2-F73E415C3C84",
           "label" : "ဟုတ်တယ်",
           "message" : "",
@@ -15,6 +18,7 @@
         {
           "action" : "message",
           "caption" : "No",
+          "color" : "dustyRose",
           "id" : "A25B7F9F-E1D8-4B08-8636-1D6052626134",
           "label" : "မဟုတ်ဘူး",
           "message" : "",
@@ -24,9 +28,11 @@
       "id" : "C55F58A7-FBAF-47CA-B7A1-D9371AC5DBCF",
       "picturesOnly" : false,
       "prompt" : "",
+      "textOnly" : true,
       "title" : "ဟုတ် / မဟုတ်"
     }
   ],
+  "showCoverArt" : false,
   "symbol" : "checkmark.bubble.fill",
   "version" : 1
 }
