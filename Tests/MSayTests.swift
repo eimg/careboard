@@ -491,6 +491,130 @@ final class MSayTests: XCTestCase {
         }
     }
 
+    private func legacyStarters() throws -> [BoardDocument] {
+        // These fields were absent from the original six version 1 files.
+        var originals = try BoardDocument.templates()
+        for i in originals.indices {
+            originals[i].coverColor = nil
+            originals[i].coverSubtitle = nil
+            originals[i].showCoverArt = nil
+            for j in originals[i].pages.indices {
+                originals[i].pages[j].textOnly = nil
+                for k in originals[i].pages[j].choices.indices {
+                    originals[i].pages[j].choices[k].color = nil
+                }
+            }
+        }
+        return originals
+    }
+
+    func testOriginalStartersAdoptNewDesignWithoutWritingOnLaunch() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let originals = try legacyStarters()
+        _ = try store.load(phrases: [], templates: originals)
+        let current = try BoardDocument.templates()
+        let upgraded = try store.load(phrases: [])
+        XCTAssertEqual(upgraded.boards, current)
+        XCTAssertEqual(upgraded.unreadable, 0)
+        for old in originals {
+            let file = directory.appendingPathComponent(old.id.uuidString).appendingPathExtension("careboard")
+            XCTAssertEqual(try Data(contentsOf: file), try old.encoded())
+        }
+        for board in upgraded.boards {
+            XCTAssertEqual(try BoardDocument.decode(board.encoded()), board)
+            try store.save(board)
+        }
+        XCTAssertEqual(try store.load(phrases: []).boards, current)
+    }
+
+    func testStarterAppearanceFollowsIDsAndPreservesEdits() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let old = try store.load(phrases: ["Personal"], templates: legacyStarters()).boards
+        var board = try XCTUnwrap(old.first { $0.name == "Everyday Needs" })
+        board.name = "My morning"
+        board.symbol = "star.fill"
+        board.pages[0].prompt = "Ready?"
+        board.pages[0].choices[0].recording = Data([1, 2])
+        board.pages[0].choices[1].label = "Thank you"
+        board.pages[0].choices[1].message = "Thanks for visiting."
+        board.pages[0].choices[1].caption = "Thanks"
+        board.pages[0].choices[3].color = .white
+        board.pages[0].choices.remove(at: 2)
+        board.pages[0].choices.swapAt(0, 2)
+        let extra = BoardPage(title: "Mine", textOnly: nil, choices: [BoardChoice(label: "Custom")])
+        board.pages[0].choices.append(BoardChoice(label: "Go", action: .link, destination: extra.id))
+        board.pages.append(extra)
+        board.pages[1].choices[0].photo = Data([3, 4])
+        board.pages[2].choices[0].symbol = "sun.max.fill"
+        board.pages[3].picturesOnly = true
+        board.pages.swapAt(1, 3)
+        try store.save(board)
+        let duplicate = board.copy(named: "Everyday Needs")
+        try store.save(duplicate)
+        let deleted = try XCTUnwrap(old.first { $0.name == "Yes or No" })
+        try store.delete(deleted)
+
+        let loaded = try store.load(phrases: []).boards
+        XCTAssertTrue(loaded.contains(duplicate))
+        XCTAssertTrue(loaded.contains(try XCTUnwrap(old.first { $0.name == "My phrases" })))
+        XCTAssertFalse(loaded.contains { $0.id == deleted.id })
+        let updated = try XCTUnwrap(loaded.first { $0.id == board.id })
+        XCTAssertEqual(updated.pages.map(\.id), board.pages.map(\.id))
+        XCTAssertEqual(updated.pages.map(\.presentation), [.text, .picture, .textAndPicture, .textAndPicture, .textAndPicture])
+        XCTAssertTrue(updated.illustratedCover)
+        XCTAssertNil(updated.coverSubtitle)
+        XCTAssertEqual(updated.pages[0].choices.map(\.color), [.white, nil, .lavender, .iris, .iris, nil])
+        XCTAssertEqual(updated.pages.last, extra)
+        var content = updated
+        content.showCoverArt = nil
+        content.coverColor = nil
+        for i in content.pages.indices {
+            content.pages[i].textOnly = board.pages[i].textOnly
+            for j in content.pages[i].choices.indices {
+                content.pages[i].choices[j].color = board.pages[i].choices[j].color
+            }
+        }
+        XCTAssertEqual(content, board)
+    }
+
+    func testMissingLibraryMarkerDoesNotOverwriteOrReseedBoards() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        var restored = try XCTUnwrap(legacyStarters().first)
+        restored.pages[0].choices[0].message = "My own answer"
+        try store.save(restored)
+        let result = try store.load(phrases: [])
+        XCTAssertEqual(result.boards.count, 1)
+        let board = try XCTUnwrap(result.boards.first)
+        XCTAssertEqual(board.pages[0].presentation, .text)
+        XCTAssertEqual(board.pages[0].choices[0].output, "My own answer")
+        XCTAssertNil(board.pages[0].choices[0].color)
+        let file = directory.appendingPathComponent(board.id.uuidString).appendingPathExtension("careboard")
+        XCTAssertEqual(try BoardDocument.read(file), restored)
+        try store.delete(board)
+        XCTAssertTrue(try store.load(phrases: []).boards.isEmpty)
+    }
+
+    func testSavedAppearanceOverridesSurviveRelaunch() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        _ = try store.load(phrases: [], templates: legacyStarters())
+        var board = try XCTUnwrap(store.load(phrases: []).boards.first)
+        board.showCoverArt = true
+        board.coverColor = .dustyRose
+        board.coverSubtitle = nil
+        board.pages[0].presentation = .textAndPicture
+        board.pages[0].choices[0].color = .white
+        try store.save(board)
+        XCTAssertEqual(try store.load(phrases: []).boards.first, board)
+    }
+
     func testAppearanceRoundTripsWithoutChangingChoicesOrMedia() throws {
         var board = BoardDocument(name: "Home")
         XCTAssertFalse(board.illustratedCover)

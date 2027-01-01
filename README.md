@@ -38,7 +38,9 @@ Use **Export** in the board menu to save a self-contained [`.careboard` document
 
 A chevron opens a page. A bent arrow indicates a message followed by a page change. Amber marks a delivered message, and a checkmark identifies its card while visible. Eye Control uses a separate focus outline and progress ring.
 
-Existing boards keep their layouts. To try the updated designs alongside them, choose **Manage → Add starter board**. The pain location page retains its body diagrams and Picture Board keeps its pictures.
+When you open the library, original starter boards also get the new text layout and colors wherever they still use the old defaults. Pages with personal photos or custom symbols keep their artwork, as do the pain location page and Picture Board. Your edits, page order and explicit appearance choices stay in place. Deleted boards stay deleted. Imported, duplicated and personal boards keep their own designs.
+
+Opening the library leaves the stored files untouched. Saving or exporting a board includes its updated appearance. To change a page back to an illustrated layout, choose **Manage → Edit → Card style → Text + Picture**.
 
 Existing standalone CareBoard personal phrases migrate to **My phrases** at first launch. Speech, captions, confirmation, tile size and calibration preferences are retained. The former Quick Talk, Free Talk and mode picker are no longer separate screens.
 

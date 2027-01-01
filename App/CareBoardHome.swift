@@ -214,7 +214,7 @@ struct CareBoardHome: View {
         do {
             templates = try BoardDocument.templates()
             let previous = SayPreference.phrases
-            let snapshot = try store.load(phrases: previous)
+            let snapshot = try store.load(phrases: previous, templates: templates)
             boards = snapshot.boards
             if !previous.isEmpty, boards.contains(where: {
                 $0.name == "My phrases" && $0.pages.first?.choices.map(\.output) == previous

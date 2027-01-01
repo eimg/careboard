@@ -19,7 +19,8 @@ struct BoardChoice: Codable, Identifiable, Equatable {
 
     var id = UUID()
     var label: String
-    var symbol = "bubble.left.fill"
+    static let defaultSymbol = "bubble.left.fill"
+    var symbol = BoardChoice.defaultSymbol
     var caption = ""
     var message = ""
     var action = Action.message
@@ -89,6 +90,39 @@ struct BoardDocument: Codable, Identifiable, Equatable {
         result.id = UUID()
         result.name = name
         return result
+    }
+
+    // Only fill missing appearance fields on the original starter. Never replace
+    // pages or choices from the bundle, even if the user has removed some.
+    fileprivate mutating func applyStarterAppearance(_ starter: Self) {
+        if showCoverArt == nil {
+            showCoverArt = symbol == starter.symbol ? starter.showCoverArt : true
+            if coverColor == nil { coverColor = starter.coverColor }
+            if coverSubtitle == nil && name == starter.name { coverSubtitle = starter.coverSubtitle }
+        }
+
+        for i in pages.indices {
+            guard let source = starter.pages.first(where: { $0.id == pages[i].id }),
+                  source.presentation == .text else { continue }
+            let originals = Dictionary(uniqueKeysWithValues: source.choices.map { ($0.id, $0) })
+            if pages[i].textOnly == nil && !pages[i].picturesOnly {
+                // Keep intentional artwork visible on legacy illustrated pages.
+                let hasCustomArt = pages[i].choices.contains { choice in
+                    let symbol = originals[choice.id]?.symbol ?? BoardChoice.defaultSymbol
+                    return choice.photo != nil || choice.symbol != symbol
+                }
+                pages[i].textOnly = !hasCustomArt
+            }
+            for j in pages[i].choices.indices {
+                let choice = pages[i].choices[j]
+                // A repurposed card (for example Yes changed to No) must not
+                // inherit the meaning of the old card's color.
+                guard choice.color == nil, let old = originals[choice.id], let color = old.color,
+                      choice.label == old.label, choice.output == old.output,
+                      choice.action == old.action, choice.destination == old.destination else { continue }
+                pages[i].choices[j].color = color
+            }
+        }
     }
 
     func validate() throws {
@@ -177,11 +211,16 @@ struct BoardStore {
         try FileManager.default.removeItem(at: url(board.id))
     }
 
-    func load(phrases: [String]) throws -> (boards: [BoardDocument], unreadable: Int) {
+    func load(phrases: [String], templates: [BoardDocument]? = nil) throws -> (boards: [BoardDocument], unreadable: Int) {
         let fm = FileManager.default
         let marker = directory.appendingPathComponent("initialized")
-        if !fm.fileExists(atPath: marker.path) {
-            var initial = try BoardDocument.templates()
+        let starters = try templates ?? BoardDocument.templates()
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let urls = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "careboard" }
+        let hasMarker = fm.fileExists(atPath: marker.path)
+        if !hasMarker && urls.isEmpty {
+            var initial = starters
             let personal = phrases.filter { !$0.trimmed.isEmpty }
             if !personal.isEmpty {
                 var board = BoardDocument(name: "My phrases", symbol: "star.fill")
@@ -195,12 +234,21 @@ struct BoardStore {
             try JSONEncoder().encode(initial.map(\.id)).write(to: marker, options: .atomic)
             return (initial, 0)
         }
-        let initialIDs = (try? JSONDecoder().decode([UUID].self, from: Data(contentsOf: marker))) ?? []
-        let urls = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "careboard" }
+        // An incomplete restore may have board files but no initialization
+        // marker. Recover the starter order without reseeding over those files.
+        let initialIDs = (try? JSONDecoder().decode([UUID].self, from: Data(contentsOf: marker)))
+            ?? starters.map(\.id)
+        if !hasMarker {
+            try? JSONEncoder().encode(initialIDs).write(to: marker, options: .atomic)
+        }
         var boards = [BoardDocument]()
         for file in urls {
-            if let board = try? BoardDocument.read(file), file.lastPathComponent == url(board.id).lastPathComponent {
+            if var board = try? BoardDocument.read(file), file.lastPathComponent == url(board.id).lastPathComponent {
+                // Apply in memory. A normal save or export carries the appearance
+                // forward without rewriting any files during library startup.
+                if initialIDs.contains(board.id), let starter = starters.first(where: { $0.id == board.id }) {
+                    board.applyStarterAppearance(starter)
+                }
                 boards.append(board)
             }
         }
