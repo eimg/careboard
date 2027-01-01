@@ -15,7 +15,7 @@ struct CreditsView: View {
                 ScrollView {
                     if let url = Bundle.main.url(forResource: file, withExtension: "txt", subdirectory: "Licenses"),
                        let notice = try? String(contentsOf: url, encoding: .utf8) {
-                        Text(notice).font(.footnote).burmeseLineSpacing(relativeTo: .footnote)
+                        Text(notice).font(.footnote).burmeseLineSpacing(notice, relativeTo: .footnote)
                             .textSelection(.enabled).padding()
                     }
                 }

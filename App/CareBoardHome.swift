@@ -161,7 +161,9 @@ struct CareBoardHome: View {
                     Button { importing = true } label: { Label("Import board", systemImage: "square.and.arrow.down") }
                     Menu {
                         ForEach(templates) { template in
-                            Button(template.name) { add(template) }
+                            Button { add(template) } label: {
+                                Text(template.name).burmeseLineSpacing(template.name)
+                            }
                         }
                     } label: { Label("Add starter board", systemImage: "square.stack") }
                     Button { settings = true } label: { Label("Settings", systemImage: "slider.horizontal.3") }
@@ -178,7 +180,8 @@ struct CareBoardHome: View {
                                         ColorSwatch(color: board.coverColor ?? .white).frame(width: 44)
                                     }
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(board.name).font(.headline).burmeseLineSpacing().foregroundStyle(.primary)
+                                        Text(board.name).font(.headline).foregroundStyle(.primary)
+                                            .burmeseLineSpacing(board.name, relativeTo: .headline)
                                         Text(board.pages.count == 1 ? "1 page" : "\(board.pages.count) pages")
                                             .font(.subheadline).foregroundStyle(.secondary)
                                     }

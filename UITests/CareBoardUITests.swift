@@ -29,7 +29,7 @@ final class CareBoardUITests: XCTestCase {
 
     func testTouchConfirmationAndRepeatingAnswers() {
         let app = launch(confirm: true)
-        app.buttons["Yes or No"].tap()
+        app.buttons["ဟုတ် / မဟုတ်"].tap()
         app.buttons["ဟုတ်တယ်"].tap()
         app.buttons["cancel-choice"].tap()
         XCTAssertFalse(app.staticTexts["board-output"].exists)
@@ -45,7 +45,7 @@ final class CareBoardUITests: XCTestCase {
 
     func testShortMessageIsCenteredWhenMuted() {
         let app = launch()
-        app.buttons["Yes or No"].tap()
+        app.buttons["ဟုတ် / မဟုတ်"].tap()
         app.buttons["ဟုတ်တယ်"].tap()
         let output = app.staticTexts["board-output"]
         let clear = app.buttons["Clear message"]
@@ -57,7 +57,7 @@ final class CareBoardUITests: XCTestCase {
 
     func testSameLinkedPageWithGazeAndTouch() {
         let app = launch()
-        app.buttons["Everyday Needs"].tap()
+        app.buttons["နေ့စဉ် လိုအပ်တာများ"].tap()
         app.buttons["start-eyes"].tap()
         app.buttons["msay-eye-start"].tap()
         func select(_ index: Int) {
@@ -88,7 +88,7 @@ final class CareBoardUITests: XCTestCase {
             XCTAssertFalse(app.buttons["manage"].exists)
             button.tap()
         }
-        choose(0, "Yes or No")
+        choose(0, "ဟုတ် / မဟုတ်")
         choose(0, "ဟုတ်တယ်")
         choose(2, "Controls")
         choose(1, "Clear")
@@ -98,7 +98,7 @@ final class CareBoardUITests: XCTestCase {
         choose(3, "Resume")
         choose(2, "Controls")
         choose(0, "Boards")
-        choose(1, "Everyday Needs")
+        choose(1, "နေ့စဉ် လိုအပ်တာများ")
         XCTAssertTrue(app.buttons["msay-eye-stop"].exists)
         XCTAssertFalse(app.buttons["msay-eye-start"].exists)
         app.buttons["msay-use-touch"].tap()

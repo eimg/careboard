@@ -5,6 +5,7 @@ import XCTest
 #if SWIFT_PACKAGE
 @testable import CareBoardCore
 #else
+import SwiftUI
 @testable import CareBoard
 #endif
 
@@ -341,8 +342,8 @@ final class MSayTests: XCTestCase {
     /// Traverse only reachable calibrated targets, including single-choice layouts.
     func testHandsFreeTripThroughLibraryLinkedBoardsAndControls() throws {
         let boards = try BoardDocument.templates()
-        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
-        let family = try XCTUnwrap(boards.first { $0.name == "Family & Comfort" })
+        let needs = try XCTUnwrap(boards.first { $0.coverSubtitle == "Everyday Needs" })
+        let family = try XCTUnwrap(boards.first { $0.coverSubtitle == "Family & Comfort" })
         for grid in SayGrid.allCases {
             var session = CommunicationSession()
             var sound = true
@@ -406,7 +407,7 @@ final class MSayTests: XCTestCase {
 
     func testRestorePagesAndDiscardUnconfirmedMessagesWhenInterrupted() throws {
         let boards = try BoardDocument.templates()
-        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        let needs = try XCTUnwrap(boards.first { $0.coverSubtitle == "Everyday Needs" })
         var session = CommunicationSession()
         session.perform(.next, boards: boards, confirm: false, count: 3)
         session.perform(.open(needs.id), boards: boards, confirm: false)
@@ -430,7 +431,7 @@ final class MSayTests: XCTestCase {
 
     func testChangingLayoutsDoesNotLoseLinkedPageOrRestoreAnInvalidSlice() throws {
         let boards = try BoardDocument.templates()
-        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        let needs = try XCTUnwrap(boards.first { $0.coverSubtitle == "Everyday Needs" })
         let link = try XCTUnwrap(needs.pages[0].choices.first { $0.action == .link })
         var session = CommunicationSession(initial: needs)
         session.perform(.next, boards: boards, confirm: false, count: 3)
@@ -444,7 +445,7 @@ final class MSayTests: XCTestCase {
     }
 
     func testConfirmCancelAndReplayDoNotNavigateUntilCommit() throws {
-        let board = try XCTUnwrap(BoardDocument.templates().first { $0.name == "Pain & Discomfort" })
+        let board = try XCTUnwrap(BoardDocument.templates().first { $0.coverSubtitle == "Pain & Discomfort" })
         var session = BoardSession(board: board)
         let choice = session.page.choices[0]
         XCTAssertEqual(session.perform(.choose(choice.id), confirm: true), .preview(choice))
@@ -495,6 +496,7 @@ final class MSayTests: XCTestCase {
         // These fields were absent from the original six version 1 files.
         var originals = try BoardDocument.templates()
         for i in originals.indices {
+            originals[i].name = try XCTUnwrap(originals[i].coverSubtitle)
             originals[i].coverColor = nil
             originals[i].coverSubtitle = nil
             originals[i].showCoverArt = nil
@@ -506,6 +508,45 @@ final class MSayTests: XCTestCase {
             }
         }
         return originals
+    }
+
+    func testMyanmarScriptDetection() {
+        for text in ["မြန်မာ", "Text · နားထောင်ပါ။", "\u{A9E0}", "\u{AA60}", "\u{116D0}"] {
+            XCTAssertTrue(text.containsMyanmar)
+        }
+        XCTAssertFalse("Family & Comfort".containsMyanmar)
+        XCTAssertFalse("".containsMyanmar)
+    }
+
+    func testBurmeseFirstCoversForNewAndPreviouslyStyledBoards() throws {
+        let boards = try BoardDocument.templates()
+        let english = ["Yes or No", "Everyday Needs", "Pain & Discomfort", "Family & Comfort",
+                       "Guided Conversation", "Picture Board"]
+        let burmese = ["ဟုတ် / မဟုတ်", "နေ့စဉ် လိုအပ်တာများ", "နာတဲ့နေရာ", "မိသားစု", "အဆင်ပြေလား။", "ပုံကတ်များ"]
+        let library = SayEyeDeck(session: CommunicationSession(), boards: boards, captions: false, speak: false)
+        XCTAssertEqual(library.items.map(\.title), burmese)
+        XCTAssertEqual(library.items.compactMap(\.subtitle), english)
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        var previous = boards
+        for i in previous.indices {
+            previous[i].name = english[i]
+            previous[i].coverSubtitle = english[i] == "Picture Board" ? nil : burmese[i]
+        }
+        _ = try store.load(phrases: [], templates: previous)
+        XCTAssertEqual(try store.load(phrases: []).boards, boards)
+        previous[0].name = "My answers"
+        previous[1].coverSubtitle = "Custom subtitle"
+        previous[2].coverSubtitle = nil
+        let copy = previous[3].copy(named: previous[3].name)
+        for board in Array(previous.prefix(3)) + [copy] { try store.save(board) }
+        let loaded = try store.load(phrases: []).boards
+        XCTAssertTrue(loaded.contains(copy))
+        for board in previous.prefix(3) { XCTAssertTrue(loaded.contains(board)) }
+        for board in boards.suffix(3) { try store.save(board) }
+        XCTAssertEqual(try store.load(phrases: []).boards, loaded)
     }
 
     func testOriginalStartersAdoptNewDesignWithoutWritingOnLaunch() throws {
@@ -647,7 +688,7 @@ final class MSayTests: XCTestCase {
 
     func testStarterCardStylesAndLinkFeedback() throws {
         let boards = try BoardDocument.templates()
-        let needs = try XCTUnwrap(boards.first { $0.name == "Everyday Needs" })
+        let needs = try XCTUnwrap(boards.first { $0.coverSubtitle == "Everyday Needs" })
         var session = CommunicationSession(initial: needs)
         func current() -> SayEyeDeck {
             SayEyeDeck(session: session, boards: boards, captions: true, speak: false)
@@ -662,8 +703,8 @@ final class MSayTests: XCTestCase {
         session.perform(items[4].command, boards: boards, confirm: true)
         XCTAssertNil(current().selected)
         XCTAssertEqual(session.board?.page.id, items[4].choice?.destination)
-        XCTAssertEqual(boards.first { $0.name == "Pain & Discomfort" }?.pages.first?.presentation, .textAndPicture)
-        XCTAssertEqual(boards.first { $0.name == "Picture Board" }?.pages.first?.presentation, .picture)
+        XCTAssertEqual(boards.first { $0.coverSubtitle == "Pain & Discomfort" }?.pages.first?.presentation, .textAndPicture)
+        XCTAssertEqual(boards.first { $0.coverSubtitle == "Picture Board" }?.pages.first?.presentation, .picture)
     }
 
     func testRejectMalformedBoardAndAllowCycles() throws {
@@ -785,6 +826,25 @@ final class MSayTests: XCTestCase {
     }
 
     #if !SWIFT_PACKAGE
+    @MainActor func testMyanmarReadoutSpacingScalesWithDynamicType() {
+        @MainActor func extraHeight(_ text: String, at size: DynamicTypeSize) -> CGFloat {
+            let label = Text(verbatim: text).font(.title.bold()).fixedSize(horizontal: false, vertical: true)
+            let plain = UIHostingController(rootView: label.dynamicTypeSize(size))
+            let spaced = UIHostingController(rootView: label.burmeseLineSpacing(text, relativeTo: .title)
+                .dynamicTypeSize(size))
+            let proposal = CGSize(width: 240, height: 2000)
+            return spaced.sizeThatFits(in: proposal).height - plain.sizeThatFits(in: proposal).height
+        }
+        let line = "ကျော အရမ်းနာတယ်"
+        let lines = line + "\n" + line
+        let single = extraHeight(line, at: .large)
+        let wrapped = extraHeight(lines, at: .large)
+        XCTAssertGreaterThan(single, 0)
+        XCTAssertGreaterThan(wrapped, single)
+        XCTAssertGreaterThan(extraHeight(lines, at: .accessibility1), wrapped)
+        XCTAssertEqual(extraHeight("Everyday\nNeeds", at: .large), 0, accuracy: 1)
+    }
+
     func testStandaloneVoiceResources() throws {
         XCTAssertEqual(Set(VoicePack.catalog.map(\.id)), Set(ReadingVoice.allCases))
         for voice in ReadingVoice.allCases {

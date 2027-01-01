@@ -26,12 +26,13 @@ struct BoardEditor: View {
         NavigationStack {
             Form {
                 Section("Board") {
-                    TextField("Board name", text: $board.name).accessibilityIdentifier("board-name")
+                    TextField("Board name", text: $board.name)
+                        .burmeseLineSpacing(board.name).accessibilityIdentifier("board-name")
                     DisclosureGroup("Library cover") {
                         TextField("Description (optional)", text: Binding(
                             get: { board.coverSubtitle ?? "" },
                             set: { board.coverSubtitle = $0.isEmpty ? nil : $0 }
-                        ), axis: .vertical)
+                        ), axis: .vertical).burmeseLineSpacing(board.coverSubtitle ?? "")
                         CardColorPicker(title: "Cover color", selection: $board.coverColor)
                         Toggle("Show artwork", isOn: $board.illustratedCover)
                         if board.illustratedCover {
@@ -103,7 +104,8 @@ struct BoardEditor: View {
             HStack {
                 Picker("Page", selection: $pageIndex) {
                     ForEach(board.pages.indices, id: \.self) { i in
-                        Text("\(i + 1). " + board.pages[i].title).tag(i)
+                        Text("\(i + 1). " + board.pages[i].title)
+                            .burmeseLineSpacing(board.pages[i].title).tag(i)
                     }
                 }
                 Menu {
@@ -129,7 +131,9 @@ struct BoardEditor: View {
                 }.accessibilityLabel("Page options")
             }
             TextField("Page name", text: $board.pages[pageIndex].title)
+                .burmeseLineSpacing(page.title)
             TextField("Question or heading (optional)", text: $board.pages[pageIndex].prompt, axis: .vertical)
+                .burmeseLineSpacing(page.prompt)
             Picker("Card style", selection: $board.pages[pageIndex].presentation) {
                 Text("Text").tag(CardPresentation.text)
                 Text("Text + Picture").tag(CardPresentation.textAndPicture)
@@ -150,11 +154,14 @@ struct BoardEditor: View {
                             ChoicePicture(choice: choice, side: 40).frame(width: 44)
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(choice.label).font(.headline).foregroundStyle(.primary).burmeseLineSpacing()
+                            Text(choice.label).font(.headline).foregroundStyle(.primary)
+                                .burmeseLineSpacing(choice.label, relativeTo: .headline)
                             if let dest = board.pages.first(where: { $0.id == choice.destination }) {
                                 Label(dest.title, systemImage: "arrow.turn.down.right").font(.caption)
+                                    .burmeseLineSpacing(dest.title, relativeTo: .caption)
                             } else if !choice.message.isEmpty {
                                 Text(choice.message).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                                    .burmeseLineSpacing(choice.message, relativeTo: .subheadline)
                             }
                         }
                         Spacer()
@@ -192,8 +199,10 @@ private struct ChoiceEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Label", text: $choice.label, axis: .vertical).accessibilityIdentifier("choice-label")
+                    TextField("Label", text: $choice.label, axis: .vertical)
+                        .burmeseLineSpacing(choice.label).accessibilityIdentifier("choice-label")
                     TextField("Caption (optional)", text: $choice.caption, axis: .vertical)
+                        .burmeseLineSpacing(choice.caption)
                     CardColorPicker(title: "Card color", selection: $choice.color)
                 } footer: { Text("The label is also used by VoiceOver and for spoken previews.") }
                 Section("Picture") {
@@ -226,11 +235,14 @@ private struct ChoiceEditor: View {
                     if choice.action != .message {
                         Picker("Destination", selection: $choice.destination) {
                             Text("Choose a page").tag(UUID?.none)
-                            ForEach(pages) { page in Text(page.title).tag(Optional(page.id)) }
+                            ForEach(pages) { page in
+                                Text(page.title).burmeseLineSpacing(page.title).tag(Optional(page.id))
+                            }
                         }
                     }
                     if choice.action != .link {
                         TextField("Full message (defaults to label)", text: $choice.message, axis: .vertical)
+                            .burmeseLineSpacing(choice.message)
                     }
                 }
                 if choice.action != .link { RecordingControls(recording: $choice.recording) }

@@ -27,11 +27,11 @@ struct ReadingVoicesView: View {
                     row(voice)
                 }
             } footer: {
-                Text("အသံနမူနာကို နားထောင်ရန် ▶ ကို နှိပ်ပါ။ ပထမဆုံး ဒေါင်းလုဒ်လုပ်သည့်အသံကို အလိုအလျောက် ရွေးပေးပါမည်။ အသံပြောင်းရန် ဒေါင်းလုဒ်လုပ်ထားသော အသံအမည်ကို နှိပ်ပါ။")
-                    .burmeseLineSpacing(relativeTo: .footnote)
+                let instructions = "အသံနမူနာကို နားထောင်ရန် ▶ ကို နှိပ်ပါ။ ပထမဆုံး ဒေါင်းလုဒ်လုပ်သည့်အသံကို အလိုအလျောက် ရွေးပေးပါမည်။ အသံပြောင်းရန် ဒေါင်းလုဒ်လုပ်ထားသော အသံအမည်ကို နှိပ်ပါ။"
+                Text(instructions).burmeseLineSpacing(instructions, relativeTo: .footnote)
             }
             if let message = error ?? sample.error {
-                Text(message).foregroundStyle(.secondary)
+                Text(message).foregroundStyle(.secondary).burmeseLineSpacing(message)
             }
             Section {
                 Link("Voice downloads · GitHub ↗", destination: Self.release)
@@ -117,6 +117,7 @@ struct ReadingVoicesView: View {
                     Text("Recommended").font(.caption.weight(.medium)).foregroundStyle(.tint)
                 }
                 Text(voice.gender).font(.subheadline).foregroundStyle(.secondary)
+                    .burmeseLineSpacing(voice.gender, relativeTo: .subheadline)
                 if let pack = voice.pack {
                     Text(mb(ready ? Int64(pack.files.reduce(0) { $0 + $1.size }) : pack.bytes))
                         .font(.caption).foregroundStyle(.secondary)

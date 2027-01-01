@@ -48,7 +48,7 @@ struct RecordingControls: View {
                 } label: {
                     Label(player.playingClip ? "Stop" : "Listen", systemImage: player.playingClip ? "stop.fill" : "play.fill")
                 }
-                if let error = player.playbackError { Text(error) }
+                if let error = player.playbackError { Text(error).burmeseLineSpacing(error) }
                 Button("Remove recording", role: .destructive) { player.leaveSource(); self.recording = nil }
             }
             Button {
@@ -77,7 +77,7 @@ private struct RecordingSheet: View {
     var body: some View {
         VStack(spacing: 22) {
             Image(systemName: "mic.circle.fill").font(.system(size: 70)).foregroundStyle(Color.sayInk)
-            if let issue { Text(issue) }
+            if let issue { Text(issue).burmeseLineSpacing(issue) }
             else if let recorder {
                 Text(active ? "Recording · Up to 30 seconds" : "Recording finished").font(.headline)
                 Button(active ? "Stop and use recording" : "Use recording") {

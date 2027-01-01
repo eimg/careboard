@@ -1,8 +1,8 @@
 {
   "coverColor" : "sage",
-  "coverSubtitle" : "ဟုတ် / မဟုတ်",
+  "coverSubtitle" : "Yes or No",
   "id" : "B2C8FC69-36A4-43F3-8E95-ADB1B46FE9EF",
-  "name" : "Yes or No",
+  "name" : "ဟုတ် / မဟုတ်",
   "pages" : [
     {
       "choices" : [

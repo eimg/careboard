@@ -97,9 +97,12 @@ struct BoardPlayer: View {
                 if board.path.count > 1 && board.pending == nil {
                     tool("Back", "arrow.backward") { run(.act(.back)) }
                 }
-                Text(board.path.count == 1 ? board.board.name : board.page.title)
+                let title = board.path.count == 1 ? board.board.name : board.page.title
+                Text(title)
                     .font(.system(.headline, design: .rounded, weight: .bold))
-                    .lineLimit(1).frame(maxWidth: .infinity)
+                    .lineLimit(2).multilineTextAlignment(.center)
+                    .burmeseLineSpacing(title, relativeTo: .headline)
+                    .frame(maxWidth: .infinity)
                 tool(speak ? "Mute" : "Sound on", speak ? "speaker.wave.2.fill" : "speaker.slash.fill") { run(.mute) }
             } else {
                 HStack(spacing: 9) {
@@ -215,10 +218,14 @@ struct BoardPlayer: View {
                 MessageReadout {
                     if choice.action == .messageAndLink && !board.page.prompt.isEmpty {
                         Text(choice.output).font(.headline).foregroundStyle(Color.sayInk)
-                            .burmeseLineSpacing(relativeTo: .headline)
+                            .burmeseLineSpacing(choice.output, relativeTo: .headline)
                             .accessibilityIdentifier("board-output")
-                        if captions && !choice.caption.isEmpty { Text(choice.caption).font(.subheadline) }
-                        Text(board.page.prompt).font(.title3.bold()).burmeseLineSpacing()
+                        if captions && !choice.caption.isEmpty {
+                            Text(choice.caption).font(.subheadline)
+                                .burmeseLineSpacing(choice.caption, relativeTo: .subheadline)
+                        }
+                        Text(board.page.prompt).font(.title3.bold())
+                            .burmeseLineSpacing(board.page.prompt, relativeTo: .title3)
                             .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                     } else {
                         output(choice)
@@ -228,7 +235,8 @@ struct BoardPlayer: View {
                 tool("Clear message", "xmark.circle") { run(.act(.clear)) }
             } else if !board.page.prompt.isEmpty {
                 MessageReadout {
-                    Text(board.page.prompt).font(.title2.bold()).burmeseLineSpacing()
+                    Text(board.page.prompt).font(.title2.bold())
+                        .burmeseLineSpacing(board.page.prompt, relativeTo: .title2)
                         .accessibilityAddTraits(.isHeader)
                 }.id(board.page.id)
             } else {
@@ -304,11 +312,15 @@ struct BoardPlayer: View {
             .background(Color.cardFace, in: RoundedRectangle(cornerRadius: 26))
             HStack(spacing: 12) {
                 Button { run(.act(.cancel)) } label: {
-                    Label(captions ? "Cancel" : "မလုပ်တော့ဘူး", systemImage: "xmark")
+                    let cancel = captions ? "Cancel" : "မလုပ်တော့ဘူး"
+                    Label(cancel, systemImage: "xmark")
+                        .burmeseLineSpacing(cancel, relativeTo: .headline)
                         .frame(maxWidth: .infinity, minHeight: 82)
                 }.buttonStyle(CommunicationTileStyle()).accessibilityIdentifier("cancel-choice")
                 Button { run(.act(.confirm)) } label: {
-                    Label(captions ? "Confirm" : "အတည်ပြုမယ်", systemImage: "checkmark")
+                    let confirm = captions ? "Confirm" : "အတည်ပြုမယ်"
+                    Label(confirm, systemImage: "checkmark")
+                        .burmeseLineSpacing(confirm, relativeTo: .headline)
                         .frame(maxWidth: .infinity, minHeight: 82)
                         .foregroundStyle(.white).background(Color.sayFill, in: RoundedRectangle(cornerRadius: 24))
                 }.buttonStyle(.plain).accessibilityIdentifier("confirm-choice")
@@ -318,15 +330,18 @@ struct BoardPlayer: View {
 
     private func output(_ choice: BoardChoice) -> some View {
         VStack {
-            Text(choice.output).font(.title.bold()).burmeseLineSpacing(relativeTo: .title)
+            Text(choice.output).font(.title.bold()).burmeseLineSpacing(choice.output, relativeTo: .title)
                 .accessibilityIdentifier("board-output")
-            if captions && !choice.caption.isEmpty { Text(choice.caption).font(.title3) }
+            if captions && !choice.caption.isEmpty {
+                Text(choice.caption).font(.title3).burmeseLineSpacing(choice.caption, relativeTo: .title3)
+            }
         }.frame(maxWidth: .infinity).multilineTextAlignment(.center)
     }
 
     @ViewBuilder private var playbackInfo: some View {
-        if let error = notice ?? speech.playbackError { Text(error).font(.footnote) }
-        else { SayVoiceStatus(voice: speech.voice) }
+        if let error = notice ?? speech.playbackError {
+            Text(error).font(.footnote).burmeseLineSpacing(error, relativeTo: .footnote)
+        } else { SayVoiceStatus(voice: speech.voice) }
     }
 
     private func stop() {
@@ -380,7 +395,7 @@ private struct SayVoiceStatus: View {
     @ObservedObject var voice: ReadAloud
     var body: some View {
         if !voice.status.isEmpty {
-            Text(voice.status).font(.subheadline).burmeseLineSpacing(relativeTo: .subheadline)
+            Text(voice.status).font(.subheadline).burmeseLineSpacing(voice.status, relativeTo: .subheadline)
         }
     }
 }

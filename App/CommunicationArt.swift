@@ -198,13 +198,13 @@ struct CommunicationLabel: View {
             if item.presentation != .picture {
                 Text(item.title)
                     .font(.system(titleStyle, weight: item.presentation == .text ? .bold : .semibold))
-                    .burmeseLineSpacing(relativeTo: titleStyle)
+                    .burmeseLineSpacing(item.title, relativeTo: titleStyle)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let subtitle = item.subtitle, !subtitle.trimmed.isEmpty {
-                Text(subtitle).font(.body).burmeseLineSpacing().fixedSize(horizontal: false, vertical: true)
+                Text(subtitle).font(.body).burmeseLineSpacing(subtitle).fixedSize(horizontal: false, vertical: true)
             } else if captions, let gloss = item.choice?.caption ?? SayCaption.english[item.title], !gloss.isEmpty {
-                Text(gloss).font(.subheadline.weight(.medium)).burmeseLineSpacing(relativeTo: .subheadline)
+                Text(gloss).font(.subheadline.weight(.medium)).burmeseLineSpacing(gloss, relativeTo: .subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

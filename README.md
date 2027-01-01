@@ -4,6 +4,8 @@ Create, share and use communication boards on iPhone and iPad. A board works off
 
 ## Try a board
 
+Starter covers show the Burmese name first, with English underneath. Touch and Eye Control use the same titles. Older starter covers update automatically when their original titles and subtitles are intact. Custom names and descriptions stay as you wrote them.
+
 Open **Yes or No** for two large answers. In **Guided Conversation**, selecting No leads to a follow-up question. **Pain & Discomfort** links each location to its own intensity choices. **Everyday Needs**, **Family & Comfort** and **Picture Board** offer other starting points. All six are [ordinary editable files](Core/Boards).
 
 - **Touch** a choice to display its message, follow a link or do both. Repeat or clear a displayed message without leaving the board. Back returns to the previous page.
@@ -33,6 +35,8 @@ After setup, use the same dwell or blink selection on board covers, choices and 
 Use **Export** in the board menu to save a self-contained [`.careboard` document](FORMAT.md) to Files. The file includes cover details, page styles, card colors, photos, personal text and recordings. Each import creates a new copy. Switching to Text keeps any photos in the file. Review private content before sharing.
 
 ## Card appearance
+
+Myanmar text has extra space between lines and above and below the text. The spacing scales with the font and the device’s Dynamic Type setting. English-only text uses standard spacing.
 
 **Manage → Settings → Card colors** applies to touch and Eye Control on this device. **Soft colors** uses the board’s colors. **Iris only** keeps Iris cards and makes the other cards neutral. **High contrast** uses strongly contrasting faces and outlines. Changing this setting leaves saved boards intact.
 

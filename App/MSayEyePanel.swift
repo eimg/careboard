@@ -656,14 +656,14 @@ struct MSayEyePanel: View {
             } else {
                 let pages = deck.pageCount(grid: grid)
                 Text(deck.title + (pages > 1 ? "  ·  \(deck.pageIndex % pages + 1) / \(pages)" : ""))
-                    .font(.headline).burmeseLineSpacing(relativeTo: .headline)
+                    .font(.headline).burmeseLineSpacing(deck.title, relativeTo: .headline)
                     .foregroundStyle(Color.sayInk).accessibilityIdentifier("msay-eye-page")
                 if !deck.text.isEmpty {
-                    Text(deck.text).font(.title3.bold()).burmeseLineSpacing(relativeTo: .title3)
+                    Text(deck.text).font(.title3.bold()).burmeseLineSpacing(deck.text, relativeTo: .title3)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("msay-eye-text")
                 }
                 if let playbackIssue {
-                    Text(playbackIssue).font(.footnote).burmeseLineSpacing(relativeTo: .footnote)
+                    Text(playbackIssue).font(.footnote).burmeseLineSpacing(playbackIssue, relativeTo: .footnote)
                 }
             }
         }.multilineTextAlignment(.center)

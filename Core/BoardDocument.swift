@@ -2,6 +2,15 @@ import Foundation
 
 extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var containsMyanmar: Bool {
+        unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x1000...0x109F, 0xA9E0...0xA9FF, 0xAA60...0xAA7F, 0x116D0...0x116E3: return true
+            default: return false
+            }
+        }
+    }
 }
 
 enum CardColor: String, Codable, CaseIterable {
@@ -95,10 +104,19 @@ struct BoardDocument: Codable, Identifiable, Equatable {
     // Only fill missing appearance fields on the original starter. Never replace
     // pages or choices from the bundle, even if the user has removed some.
     fileprivate mutating func applyStarterAppearance(_ starter: Self) {
+        // Original releases had English names alone, then English above Burmese.
+        // Picture Board had no subtitle in either release. Respect custom pairs
+        // and subtitles deliberately cleared in the cover editor.
+        if let english = starter.coverSubtitle, name == english {
+            let noOldSubtitle = coverSubtitle == nil && (showCoverArt == nil || english == "Picture Board")
+            if coverSubtitle == starter.name || noOldSubtitle {
+                name = starter.name
+                coverSubtitle = english
+            }
+        }
         if showCoverArt == nil {
             showCoverArt = symbol == starter.symbol ? starter.showCoverArt : true
             if coverColor == nil { coverColor = starter.coverColor }
-            if coverSubtitle == nil && name == starter.name { coverSubtitle = starter.coverSubtitle }
         }
 
         for i in pages.indices {
